@@ -27,7 +27,7 @@
     "@agility-bridge/auth": "workspace:*",
     "@agility-bridge/core": "workspace:*",
     "@agility-bridge/storage": "workspace:*",
-    "@cloudflare/workers-oauth-provider": "1.2.4",
+    "@cloudflare/workers-oauth-provider": "1.4.0",
     "@hono/zod-openapi": "1.6.3",
     "@modelcontextprotocol/server": "2.4.0",
     "hono": "4.13.20",
