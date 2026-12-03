@@ -178,8 +178,17 @@ export function isPage(docPath: string): boolean {
   return !EXCLUDED_DIRS.some((d) => docPath.startsWith(`${d}/`));
 }
 
+/** Top-level design documents live under `design/` on the site, as in relic-bridge (P9-30). */
+const SLUG_OVERRIDES: Record<string, string> = {
+  'ARCHITECTURE.md': 'design/architecture',
+  'THREAT_MODEL.md': 'design/threat-model',
+  'RESEARCH.md': 'design/research',
+};
+
 /** The page slug (URL path without slashes at the ends) of a docs-relative markdown path. */
 export function slugOf(docPath: string): string {
+  const fixed = SLUG_OVERRIDES[docPath];
+  if (fixed) return fixed;
   const noExt = docPath.replace(/\.md$/, '');
   const parts = noExt.split('/').map((p) => p.toLowerCase());
   if (parts[parts.length - 1] === 'readme') parts.pop();
@@ -238,18 +247,20 @@ export function sync(root: string, outDir: string, base: string): string[] {
   const written: string[] = [];
   for (const docPath of walk(join(root, 'docs')).filter(isPage)) {
     const slug = slugOf(docPath);
-    const dest = join(outDir, docPath.toLowerCase().replace(/readme\.md$/, 'index.md'));
+    const dest = join(outDir, /(^|\/)readme\.md$/i.test(docPath) ? `${slug}/index.md` : `${slug}.md`);
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, toPage(docPath, readFileSync(join(root, 'docs', docPath), 'utf8'), root, base));
     written.push(dest);
     if (slug === '') throw new Error('docs/README.md would replace the landing page');
   }
-  const landing = join(outDir, 'index.md');
+  const landing = join(outDir, 'index.mdx');
   mkdirSync(outDir, { recursive: true });
-  // The landing page is written with site-absolute links (`/guide/...`); they get the base path here.
+  // The landing page is written with site-absolute links (`/guide/...` in links and hero actions); they get the base path here.
   writeFileSync(
     landing,
-    readFileSync(join(root, 'site/landing.md'), 'utf8').replace(/\]\(\//g, `](${base}/`),
+    readFileSync(join(root, 'site/landing.mdx'), 'utf8')
+      .replace(/\]\(\//g, `](${base}/`)
+      .replace(/^(\s*link: )\//gm, `$1${base}/`),
   );
   written.push(landing);
   return written;

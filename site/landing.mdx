@@ -1,0 +1,42 @@
+---
+title: agility-bridge documentation
+description: Guides, reference and design documents for agility-bridge, an unofficial MCP server for Digital.ai Agility.
+template: splash
+hero:
+  tagline: An unofficial MCP server for Digital.ai Agility. Run it on your machine over stdio with your own access token, or host it for your team, including phones and claude.ai.
+  actions:
+    - text: Quickstart
+      link: /guide/quickstart-local/
+      icon: right-arrow
+    - text: Host it for a team
+      link: /guide/quickstart-remote/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Get started" icon="rocket">
+    Run it on your machine with the [local quickstart](/guide/quickstart-local/), connect your
+    [MCP client](/guide/clients/) or install the [Claude Code plugin](/guide/claude-code-plugin/).
+  </Card>
+  <Card title="Host it for a team" icon="setting">
+    The [remote quickstart](/guide/quickstart-remote/), [self-hosting](/guide/self-hosting/),
+    [Cloudflare Workers](/guide/cloudflare-deploy/), the [admin guide](/guide/admin-guide/) and
+    [multi-device](/guide/multi-device/) setup.
+  </Card>
+  <Card title="Security" icon="approve-check">
+    [Security basics](/guide/security-basics/), the [access model](/guide/access-model/),
+    [write tools](/guide/write-tools/) and the [threat model](/design/threat-model/).
+  </Card>
+  <Card title="Reference" icon="open-book">
+    [Tools](/reference/tools/), [CLI](/reference/cli/), [admin API](/reference/admin-api/) and
+    [client compatibility](/reference/client-compatibility/).
+  </Card>
+</CardGrid>
+
+agility-bridge works with Digital.ai Agility (formerly VersionOne) through its public APIs, using each member's own
+access token, and is read-only by default. The source and the issue tracker are on
+[GitHub](https://github.com/mhidalgo-lab/agility-bridge). This site is built from the Markdown in the repository's
+`docs/` folder on every change to `main`; task files and pending decisions stay in the repository. Use the "Edit page"
+link to propose a change.

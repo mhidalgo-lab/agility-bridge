@@ -21,7 +21,7 @@ others refer to the token in your OS keychain (`--keychain <name>`, see [secrets
 | Client | One step |
 |---|---|
 | VS Code | `agility-bridge client-config vscode --link` prints a `vscode:mcp/install?…` link (and the notes show a web link that opens VS Code); VS Code asks for the token |
-| Claude Code | the [plugin](#claude-code-plugin), or `agility-bridge client-config claude-code` prints the `claude mcp add` command |
+| Claude Code | the [plugin](claude-code-plugin.md), or `agility-bridge client-config claude-code` prints the `claude mcp add` command |
 | Cursor | `agility-bridge client-config cursor --link` prints a `cursor://` link with a token placeholder to replace in the dialog |
 | Claude Desktop, Copilot CLI, Windsurf | `agility-bridge client-config <client>` prints the JSON to paste |
 
@@ -31,19 +31,13 @@ when it is done.
 
 ### Claude Code plugin
 
-The repository is a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin,
-`plugins/agility-bridge`: the MCP server, four read-only commands (`/agility-bridge:my-work`, `find-item`,
-`sprint-status`, `standup`) and two skills (how to answer with the tools; how to handle untrusted Agility data).
-
 ```text
 /plugin marketplace add mhidalgo-lab/agility-bridge
 /plugin install agility-bridge@agility-bridge
 ```
 
-Claude Code asks for your instance address and token when the plugin is enabled and keeps the token in the system
-credential store. The plugin starts `agility-bridge` at the plugin's own version; update the plugin and the server
-updates with it (reconnect after, L-027). Listing in other marketplaces is described in the
-[registry listing](registry-listing.md).
+Claude Code asks for your instance address and token and keeps the token in the system credential store. What the plugin
+contains, and how it updates: [Claude Code plugin](claude-code-plugin.md).
 
 ## GitHub Copilot in VS Code
 
