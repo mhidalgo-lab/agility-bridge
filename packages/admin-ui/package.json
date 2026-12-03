@@ -24,7 +24,7 @@
     "runtime": "web"
   },
   "dependencies": {
-    "hono": "4.13.20"
+    "hono": "4.13.23"
   },
   "devDependencies": {
     "tsdown": "0.23.7"

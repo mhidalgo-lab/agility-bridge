@@ -228,7 +228,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: 2.1.11
-        version: 2.1.11(hono@4.13.20)
+        version: 2.1.11(hono@4.13.23)
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
@@ -236,8 +236,8 @@ importers:
         specifier: 0.45.4
         version: 0.45.4
       hono:
-        specifier: 4.13.20
-        version: 4.13.20
+        specifier: 4.13.23
+        version: 4.13.23
       saxes:
         specifier: 6.0.0
         version: 6.0.0
@@ -304,8 +304,8 @@ importers:
   packages/admin-ui:
     dependencies:
       hono:
-        specifier: 4.13.20
-        version: 4.13.20
+        specifier: 4.13.23
+        version: 4.13.23
     devDependencies:
       tsdown:
         specifier: 0.23.7
@@ -371,13 +371,13 @@ importers:
         version: 1.2.4
       '@hono/zod-openapi':
         specifier: 1.6.3
-        version: 1.6.3(hono@4.13.20)(zod@4.6.7)
+        version: 1.6.3(hono@4.13.23)(zod@4.6.7)
       '@modelcontextprotocol/server':
         specifier: 2.4.0
         version: 2.4.0
       hono:
-        specifier: 4.13.20
-        version: 4.13.20
+        specifier: 4.13.23
+        version: 4.13.23
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -1778,8 +1778,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.13.20:
-    resolution: {integrity: sha512-xo6gecEJQ+CjTtOUUbcLHE8CdRKMeF4qITe+DT+OhFnSUmZR/ZBa9XavAfiGh4HlukmlaHFdaK4dz5tkTYFNmA==}
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
 
   hookable@6.1.2:
@@ -2706,21 +2706,21 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.11(hono@4.13.20)':
+  '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:
-      hono: 4.13.20
+      hono: 4.13.23
 
-  '@hono/zod-openapi@1.6.3(hono@4.13.20)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.3(hono@4.13.23)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.20)(zod@4.6.7)
-      hono: 4.13.20
+      '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
+      hono: 4.13.23
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.20)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@4.13.23)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.20
+      hono: 4.13.23
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -3358,7 +3358,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.13.20: {}
+  hono@4.13.23: {}
 
   hookable@6.1.2: {}
 
