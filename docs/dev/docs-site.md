@@ -7,10 +7,20 @@ you edit. Fix a page here, in `docs/`.
 ## What is on the site
 
 Everything under `docs/` except `tasks/` and `pending-decisions/` (planning records for maintainers; links from site
-pages to them open the file in the repository). The sidebar mirrors the folders: Guide, Reference, Developers
-(`dev/`), Security (the threat model and `security/`), Architecture (the architecture page and the ADRs) and Project
-(roadmap, lessons, research, phase reviews). Search is Starlight's built-in Pagefind index, built with the site. The
-project disclaimer is in the footer of every page.
+pages to them open the file in the repository). The layout follows the
+[relic-bridge site](https://mhidalgo-lab.github.io/relic-bridge/) (P9-30):
+
+- the guide in groups by what the reader is doing: *Get started*, *Run a server*, *Access and security*, *OAuth and
+  phones*, *Features*. The groups are a list in `site/astro.config.mjs`: add a new guide page there. A page no group
+  names is still shown, under *More guides*;
+- *Reference* (`reference/`), then *Design*: `ARCHITECTURE.md`, `THREAT_MODEL.md` and `RESEARCH.md`, served at
+  `/design/architecture/`, `/design/threat-model/` and `/design/research/`;
+- folded: *Decisions (ADRs)* (`adr/`), *Contributing and internals* (`dev/`), *Security evidence* (`security/`) and
+  *Project* (roadmap, lessons, research notes, phase reviews).
+
+Search is Starlight's built-in Pagefind index, built with the site. Every page has a banner saying the site is built
+from `main` (`site/src/components/Banner.astro`) and the project disclaimer in its footer
+(`site/src/components/Footer.astro`).
 
 ## Build and preview locally
 
@@ -34,7 +44,9 @@ root, `pnpm docs:site` is the same build.
 - a relative link to another page becomes a site link with the base path; a link to an excluded page, a source file or
   a folder becomes a link into the repository on `main`;
 - a `README.md` becomes the `index` of its folder (`adr/README.md` is `/adr/`);
-- `site/landing.md` is the home page.
+- `ARCHITECTURE.md`, `THREAT_MODEL.md` and `RESEARCH.md` go under `design/` (`SLUG_OVERRIDES`);
+- `site/landing.mdx` is the home page (Starlight's splash template with cards); its site-absolute links and hero
+  `link:` values get the base path.
 
 ## Link checks
 

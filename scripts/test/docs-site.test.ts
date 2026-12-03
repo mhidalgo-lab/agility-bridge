@@ -92,7 +92,10 @@ describe('site pages', () => {
   });
 
   it('derives slugs the way Starlight does', () => {
-    expect(slugOf('THREAT_MODEL.md')).toBe('threat_model');
+    expect(slugOf('THREAT_MODEL.md')).toBe('design/threat-model');
+    expect(slugOf('ARCHITECTURE.md')).toBe('design/architecture');
+    expect(slugOf('RESEARCH.md')).toBe('design/research');
+    expect(slugOf('ROADMAP.md')).toBe('roadmap');
     expect(slugOf('adr/README.md')).toBe('adr');
     expect(slugOf('guide/Quickstart-local.md')).toBe('guide/quickstart-local');
     expect(pageUrl('/agility-bridge', 'guide/cli')).toBe('/agility-bridge/guide/cli/');
@@ -123,6 +126,7 @@ describe('site pages', () => {
     );
     expect(rewriteHref('guide/b.md', 'https://example.com/a.md', root, b)).toBe('https://example.com/a.md');
     expect(rewriteHref('guide/b.md', '#local', root, '/base')).toBe('/base/guide/b/#local');
+    expect(rewriteHref('guide/b.md', '../THREAT_MODEL.md#t3', root, b)).toBe('/base/design/threat-model/#t3');
   });
 
   it('rewrites links outside code only', () => {
@@ -154,12 +158,17 @@ describe('site pages', () => {
     const r = repo({
       'docs/guide/a.md': '# A\n',
       'docs/adr/README.md': '# ADRs\n',
+      'docs/THREAT_MODEL.md': '# Threat model\n[a](guide/a.md)\n',
       'docs/tasks/T.md': '# T\n',
-      'site/landing.md': '---\ntitle: Home\n---\n[go](/guide/a/)\n',
+      'site/landing.mdx':
+        '---\ntitle: Home\nhero:\n  actions:\n    - text: Go\n      link: /guide/a/\n---\n[go](/guide/a/)\n',
     });
     const out = join(r, 'site/src/content/docs');
     sync(r, out, '/b');
-    expect(readFileSync(join(out, 'index.md'), 'utf8')).toContain('[go](/b/guide/a/)');
+    const landing = readFileSync(join(out, 'index.mdx'), 'utf8');
+    expect(landing).toContain('[go](/b/guide/a/)');
+    expect(landing).toContain('      link: /b/guide/a/');
+    expect(readFileSync(join(out, 'design/threat-model.md'), 'utf8')).toContain('[a](/b/guide/a/)');
     expect(readFileSync(join(out, 'adr/index.md'), 'utf8')).toContain('title: "ADRs"');
     expect(() => readFileSync(join(out, 'tasks/t.md'))).toThrow();
   });
