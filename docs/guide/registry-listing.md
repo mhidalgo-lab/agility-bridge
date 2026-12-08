@@ -19,14 +19,21 @@
 
 1. Release the npm package first: the registry validates that the version named in `server.json` exists on npm and
    that the package's `mcpName` matches.
-2. Install `mcp-publisher` (see the registry's quickstart) and sign in with the GitHub account that owns
-   `mhidalgo-lab` (the `io.github.mhidalgo-lab/` namespace is proven by that login).
-3. From the repository root: `mcp-publisher validate`, then `mcp-publisher publish`.
+2. Install `mcp-publisher` (see the registry's quickstart) and sign in as an **Owner** of the `mhidalgo-lab`
+   organization, with a personal access token:
+   `mcp-publisher login github --token <token>` (type it in your own terminal, never in a chat or a file). Classic
+   token: the `read:org` scope only; fine-grained token: resource owner `mhidalgo-lab`, *Organization permissions →
+   Members → Read-only*, no repository access. Revoke it after publishing.
+   The plain `mcp-publisher login github` (browser) is **not enough**: it cannot read organization roles, so it grants
+   only `io.github.<your-user>/*` and the publish of `io.github.mhidalgo-lab/agility-bridge` is refused (L-513). Do not
+   rename the server to the personal namespace instead: `mcpName` in the published npm package fixes the name.
+3. From the repository root: `mcp-publisher validate`, then `mcp-publisher publish`. Publishing from the release
+   workflow with GitHub OIDC (no token) is P9-31.
 4. Check the listing: `curl "https://registry.modelcontextprotocol.io/v0/servers?search=agility-bridge"`.
 5. Repeat for each release (the registry takes a new version, not an edit of an old one).
 
-Not done in this batch: the validation against the registry's current schema (the test only checks the fields we
-depend on, offline) and the publish itself.
+`mcp-publisher validate` (1.8.23) accepted `server.json` 0.9.0 against the live registry on 2026-12-08; the publish
+itself is still to do.
 
 ## Listing the plugin (owner)
 
