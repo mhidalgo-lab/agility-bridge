@@ -1,7 +1,7 @@
 # Releasing
 
-Releases follow ADR-0003 and THREAT_MODEL T18: build and publish are separate jobs, only the publish and image jobs can
-mint an OIDC token and they run no project code, and a version goes live only after **two** approvals (the GitHub `release`
+Releases follow ADR-0003 and THREAT_MODEL T18: build and publish are separate jobs, only the publish, image and registry
+jobs can mint an OIDC token and they run no project code, and a version goes live only after **two** approvals (the GitHub `release`
 environment, then 2FA on npmjs.com). The pipeline is adapted from relic-bridge's, which has shipped thirteen releases
 with it.
 
@@ -31,6 +31,14 @@ with it.
    notice and step 6's run pushes it. Tags: `X.Y.Z`; `X.Y` and `latest` only when no released version is higher
    (`release.ts image-tags`, never backwards; never `latest` from `release/*`, never either for a prerelease). It
    attests build provenance and the SBOM to the registry (`push-to-registry`).
+8. **MCP Registry** (P9-31), in the same runs and only on `main`: `registry` waits for the same `release` approval as
+   `publish` and lists `io.github.mhidalgo-lab/agility-bridge` at the new version once it is live on npm, so in step 4's
+   run it stops with a notice and step 6's run publishes it. It takes `server.json` from the build artifact, checks that
+   it names this server, version and npm package and that npm's `mcpName` matches, asks the registry whether the
+   version is already listed (`GET /v0.1/servers/<name>/versions/<version>`: `200` skips, `404` publishes, anything else
+   fails), downloads `mcp-publisher` at the pinned version and checks its sha256 before running it, then runs
+   `validate`, `login github-oidc` and `publish`. GitHub OIDC proves the organization namespace: no token or secret is
+   stored (L-513). The manual path is in the [registry-listing guide](../guide/registry-listing.md).
 
 ## Before a release that changes tools (owner)
 
@@ -61,6 +69,18 @@ node scripts/release.ts notes "$(node -p 'require("./apps/cli/package.json").ver
 cd release && npm publish --dry-run --ignore-scripts "$PWD/agility-bridge-<version>.tgz" # a backport adds --tag release-x.y
 ```
 
+The `registry` job's checks, without signing in (`mcp-publisher` at the version pinned in `release.yml`):
+
+```sh
+mcp-publisher validate server.json     # schema and semantic checks against the live registry
+curl -s -o /dev/null -w '%{http_code}\n' \
+  "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mhidalgo-lab%2Fagility-bridge/versions/<version>"
+# 200: already listed (the job skips it); 404: the job would publish it
+```
+
+`scripts/test/release.test.ts` runs the job's `server.json` and already-listed steps against stubs (a wrong version or
+name fails before any sign-in; `200`, `404` and any other answer).
+
 ## Backports (`release/x.y`)
 
 A security fix (or a severe bug fix) for an older minor ships as a patch from a `release/x.y` branch, so users of that
@@ -78,6 +98,7 @@ is the same `release.yml`: the same jobs, the same two approvals, the same artif
 | Tag on another commit | `plan`, `publish` | A `v<version>` tag on a different commit stops the release. |
 | Changesets | `release.ts check-changesets` in `pnpm lint`, `plan` | A pending changeset makes the run open a Version Packages PR (against the release branch) instead of publishing. |
 | Provenance, SBOM, checksums | `build` and `publish` | Identical to `main`; the attestation records `refs/heads/release/x.y` as the source ref. |
+| MCP Registry | `registry` job `if` and input check | **Not listed.** The registry's "latest" for a server is not documented to follow SemVer rather than publish order, so an older line's patch could become the version clients install. Users of the line get the fix from npm (`release-x.y`) and the GitHub Release. Revisit with the first real backport. |
 | Egress | `publish` and `image` | `egress-policy: block` with the same exact allowlist; the other jobs run `audit`. The jobs are shared, so the policy cannot differ between `main` and a backport (`release.test.ts` asserts the allowlist). |
 | Approvals | Environment `release` (deployment branches `main` and `release/*`), then 2FA on npmjs.com | Same two approvals. |
 | Branch protection | Ruleset `Protect release/*` ([repo settings](../security/repo-settings.md#release-branches-and-tags)) | Same rules as `main`: pull requests, the required checks, no force push, no deletion. |
@@ -124,7 +145,7 @@ Executed on 2026-11-03 from `v0.8.0` (P9-07): `plan` returned `mode=version` and
 `0.8` without `latest`; lint, build and the package check passed; `npm publish --dry-run` named agility-bridge@0.8.1
 (without `--tag` it reports `latest`: the workflow always passes the planned tag). Not exercised locally: the OIDC,
 attestation, registry and GHCR steps, which run only in the workflow on a pushed branch, so the first real backport is
-the first full run of those steps (watch the harden-runner log, [egress](#egress-of-the-publish-and-image-jobs)).
+the first full run of those steps (watch the harden-runner log, [egress](#egress-of-the-publish-image-and-registry-jobs)).
 
 ## Reruns
 
@@ -134,12 +155,18 @@ the first full run of those steps (watch the harden-runner log, [egress](#egress
 | Approved, no GitHub Release | The next run is mode `release`: nothing is staged, only the GitHub Release is created (the tarball must match npm's `dist.integrity`). |
 | Rejected on npmjs.com | Rerun: the version is staged again. |
 | `image` failed after the version went live | *Re-run failed jobs* in that run (the plan outputs are reused; a later run would plan `none`). An `X.Y.Z` tag that already exists is never pushed over: the rerun keeps its digest, re-tags and attests it. |
+| `registry` failed after the version went live | *Re-run failed jobs* in that run, as for `image`. A version the registry already lists is reported and not published again, so a rerun after a successful publish (for example a failed check right after it) ends green. |
+| Version released before P9-31 | 0.9.0 was listed by hand on 2026-12-08 ([registry-listing guide](../guide/registry-listing.md)); from the next release the workflow lists it. |
 
-## Egress of the publish and image jobs
+## Egress of the publish, image and registry jobs
 
 `publish` runs harden-runner with `egress-policy: block`: `api.github.com`, `uploads.github.com`,
 `token.actions.githubusercontent.com`, `registry.npmjs.org`, `fulcio.sigstore.dev`, `rekor.sigstore.dev`. `image`
 allows `api.github.com`, `ghcr.io`, `pkg-containers.githubusercontent.com` (GHCR blob storage),
 `token.actions.githubusercontent.com`, `registry.npmjs.org` and the two Sigstore hosts; its list has not run against
-GHCR yet, so check the harden-runner log of the first image release. If a run is blocked, add the exact host from the
-harden-runner log in a pull request; never a wildcard.
+GHCR yet, so check the harden-runner log of the first image release. `registry` allows `github.com`,
+`release-assets.githubusercontent.com` and `objects.githubusercontent.com` (the `mcp-publisher` download and its
+redirect), `token.actions.githubusercontent.com`, `registry.npmjs.org` and `registry.modelcontextprotocol.io`; it has not
+run yet either (the redirect host and whatever `mcp-publisher` reaches are *unverified*), so check the log of the first
+release after P9-31. If a run is blocked, add the exact host from the harden-runner log in a pull request; never a
+wildcard.

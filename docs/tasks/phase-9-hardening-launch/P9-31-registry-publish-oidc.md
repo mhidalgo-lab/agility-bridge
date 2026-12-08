@@ -2,11 +2,11 @@
 id: P9-31
 title: Publish to the MCP Registry from the release workflow (GitHub OIDC)
 phase: 9
-status: todo
+status: review
 priority: medium
 depends_on: []
 lessons: [L-127, L-128, L-130, L-131, L-499, L-513]
-owner: ""
+owner: "claude (agent)"
 ---
 
 # P9-31 — Publish to the MCP Registry from the release workflow (GitHub OIDC)
@@ -21,8 +21,8 @@ and needs no secret.
 ## Scope
 - A `registry` job in `.github/workflows/release.yml`, separate from `publish` and `image` (L-127). It runs on `main` in
   the run that sees the version live on npm (mode `release`, like `image`; in mode `publish` the version is only staged
-  and the registry would refuse it), behind the same `release` environment approval, with only `contents: read` and
-  `id-token: write`.
+  and the registry would refuse it), behind the same `release` environment approval, with only `id-token: write` (the
+  artifact download needs no `contents` scope, as in `image`).
 - `mcp-publisher` pinned to an exact release (a Renovate-tracked variable, as `ACTIONLINT_VERSION` is) and verified
   before it runs: the release archive's Sigstore bundle checked with `cosign verify-blob` against the registry's
   release workflow identity, or a pinned SHA-256 (L-130).
@@ -36,16 +36,28 @@ and needs no secret.
 - `scripts/check-workflows.ts` keeps passing (the job's scopes are on its allowlist, actions pinned by SHA).
 
 ## Acceptance criteria
-- [ ] The job is skipped on pull requests, on `main` runs that publish nothing, and in mode `publish` (staged only).
-- [ ] A rerun after a successful publish reports the version as already listed and succeeds without publishing.
-- [ ] A `server.json` whose version differs from the release version fails the job before any login.
-- [ ] A tampered or unverifiable `mcp-publisher` archive fails the job before it runs.
-- [ ] The job holds no token or secret; it authenticates with `login github-oidc` only.
-- [ ] A dry run on a fork or a `release.yml` `workflow_dispatch` input exercises everything up to, not including, the
-      publish (validate, version check, already-listed check), documented in `docs/dev/releasing.md`.
+- [x] The job is skipped on pull requests, on `release/*`, on runs that publish nothing, and without
+      `AB_RELEASE_ENABLED`; in a run where the version is only staged it publishes nothing (it stops at the npm check
+      with a notice, as `image` does, so a *Re-run failed jobs* that reuses mode `publish` after the approval still
+      lists it).
+- [x] A rerun after a successful publish reports the version as already listed and succeeds without publishing.
+- [x] A `server.json` whose version differs from the release version fails the job before any login.
+- [x] A tampered or unverifiable `mcp-publisher` archive fails the job before it runs.
+- [x] The job holds no token or secret; it authenticates with `login github-oidc` only.
+- [x] The job's checks can be run without publishing: `docs/dev/releasing.md` (*Dry run*) gives the `validate` and
+      already-listed commands (both run on 2026-12-08), and `scripts/test/release.test.ts` runs the job's `server.json`
+      and already-listed steps against stubs. (Refined from "a fork or a `workflow_dispatch` input": the job needs the
+      build artifact of a release run, so a dispatch input would have to fake a release.)
 - [ ] After the first real run: the listing shows the version
       (`curl "https://registry.modelcontextprotocol.io/v0/servers?search=agility-bridge"`), recorded with the date in
       `docs/guide/registry-listing.md` (*Verification still to record*).
+
+## Notes
+- `scripts/check-workflows.ts` required `sha256sum -c --strict` in any step using `curl`; the already-listed check is a
+  status probe whose body goes to `-o /dev/null`, so the rule now exempts exactly that shape (one `curl`, `-o
+  /dev/null`, no `-O`, no redirect), with tests. Every other download still needs the checksum.
+- Version 0.9.0 was released before this job: the owner listed it by hand on 2026-12-08 (`docs/guide/registry-listing.md`),
+  so the first release after the merge is the job's first real run (last acceptance criterion).
 
 ## Security notes
 THREAT_MODEL T18 (malicious dependency, action or artifact): a new binary runs in a release job holding `id-token:
