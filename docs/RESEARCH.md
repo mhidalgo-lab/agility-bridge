@@ -663,6 +663,15 @@ rows read. A Worker on `workers.dev` fetched another Worker of the same account 
 - **MCP Registry**: servers are described by a `server.json` (package, transport, environment variables marked secret or
   not) and published under a namespace such as `io.github.<owner>/<name>`. —
   [MCP Registry](https://registry.modelcontextprotocol.io/)
+- **MCP Registry, organization namespaces** (*docs*, 2026-12-08): `io.github.<org>/*` is granted only to an **Owner**
+  of the organization. The interactive `mcp-publisher login github` cannot prove it (a GitHub App user token reads no
+  organization memberships, so only `io.github.<user>/*` is granted;
+  [registry#1468](https://github.com/modelcontextprotocol/registry/issues/1468)). What works: a personal access token
+  (`login github --token`; classic `read:org`, or fine-grained *Members: read* owned by the org) or GitHub Actions OIDC
+  (`login github-oidc`, `id-token: write`, no secret). The publisher's release archives carry a Sigstore bundle to verify
+  before running it. —
+  [authentication](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx),
+  [GitHub Actions](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/github-actions.mdx)
 - **OS keychains** without native modules: macOS `security` (read commands from stdin with `-i` so secrets never appear in
   argv), Linux `secret-tool` (Secret Service), Windows PowerShell `PasswordVault`/Credential Manager. `keytar` is
   archived.
