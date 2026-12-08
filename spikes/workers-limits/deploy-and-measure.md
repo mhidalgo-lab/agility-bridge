@@ -1,5 +1,9 @@
 # P0-09 production measurements
 
+> **Code removed (2026-12-08).** The spike's source, manifests and config were deleted so its pinned, never-updated
+> dependencies stop raising Dependabot alerts (L-511). The files and commands this page names are in history:
+> `git checkout 944eb94 -- spikes/workers-limits` restores them.
+
 How the production run in [RESULTS.md](RESULTS.md) §6 was done (2026-10-20, through the Cloudflare API), and how to repeat
 it with wrangler. Deploy for a short session, measure, then delete everything. No Agility token and no account ids are
 committed; the Workers serve synthetic data and the public example instance's schema only.

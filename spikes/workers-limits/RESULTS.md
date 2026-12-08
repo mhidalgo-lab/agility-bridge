@@ -1,5 +1,9 @@
 # P0-09 results: Cloudflare Workers limits with Agility-shaped payloads
 
+> **Code removed (2026-12-08).** The spike's source, manifests and config were deleted so its pinned, never-updated
+> dependencies stop raising Dependabot alerts (L-511). The files and commands this page names are in history:
+> `git checkout 944eb94 -- spikes/workers-limits` restores them.
+
 Date: 2026-10-20. Status: **done.** Local measurements, parser choice and portability prototype, plus a production run on
 the owner's **Workers Free** account (§6); the account has no Paid plan, so Paid stays on the documented limits. Payloads are synthetic,
 except the public `meta.v1` of Digital.ai's example instance (schema only, no content), which is downloaded to the

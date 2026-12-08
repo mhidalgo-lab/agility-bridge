@@ -1,5 +1,9 @@
 # P0-07 results: MCP SDK v2 dual-era handler with real clients
 
+> **Code removed (2026-12-08).** The spike's source, manifests and config were deleted so its pinned, never-updated
+> dependencies stop raising Dependabot alerts (L-511). The files and commands this page names are in history:
+> `git checkout 944eb94 -- spikes/mcp-sdk-v2` restores them.
+
 Date: 2026-10-20 (closed 2026-10-21). Status: **done.** Runtimes, elicitation channels and schema caching verified
 locally; real clients verified by the owner (Copilot CLI, Claude Code, VS Code, JetBrains) and the agent (MCP Inspector
 CLI); Cursor, Windsurf and Claude Desktop not tested ([`client-checklist.md`](client-checklist.md)). ADR-0005 accepted. Nothing here used Agility or a real token: the

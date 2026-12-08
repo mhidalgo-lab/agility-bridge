@@ -1,5 +1,9 @@
 # P0-07 owner checklist: real clients
 
+> **Code removed (2026-12-08).** The spike's source, manifests and config were deleted so its pinned, never-updated
+> dependencies stop raising Dependabot alerts (L-511). The files and commands this page names are in history:
+> `git checkout 944eb94 -- spikes/mcp-sdk-v2` restores them.
+
 What only the owner can run: each primary client against the spike, on this machine. No deploy and no Cloudflare
 account are needed for any client that runs locally; the spike serves canned data and the bearer tokens are not secrets.
 Record each result in [`RESULTS.md`](RESULTS.md) (client version, date) and copy verified cells into

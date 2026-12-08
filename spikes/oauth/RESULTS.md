@@ -1,5 +1,9 @@
 # P0-08 results: OAuth 2.1 on Workers and Node with one protected resource per workspace
 
+> **Code removed (2026-12-08).** The spike's source, manifests and config were deleted so its pinned, never-updated
+> dependencies stop raising Dependabot alerts (L-511). The files and commands this page names are in history:
+> `git checkout 944eb94 -- spikes/oauth` restores them.
+
 Date: 2026-10-21. Status: **done.** Local results on workerd and Node, then a throwaway deployment on the owner's
 Workers Free account (deleted afterwards) with the automated checks and three real clients. ADR-0009 accepted.
 
