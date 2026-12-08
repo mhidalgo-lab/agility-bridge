@@ -232,7 +232,9 @@ milliseconds, so a busy machine does not move it. No Cloudflare measurement of t
 A non-required CI job runs the benchmark on every pull request, keeps the numbers as an artifact and flags a path
 whose cost, relative to a calibration workload in the same run, more than doubles against
 `scripts/bench/worker-baseline.json`. After an intended change, refresh the baseline with
-`pnpm bench:worker --update`.
+`pnpm bench:worker --update`. One run on one machine is noisy (runner speed moves every ratio): the 2026-12-08 baseline
+holds, for each path, the highest ratio of six CI runs (the job's `worker-bench-<sha>` artifacts), so every one of them
+passes (L-512).
 
 ## Per-tool numbers on a deployed Worker (P9-03)
 

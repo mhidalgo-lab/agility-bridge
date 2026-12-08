@@ -73,7 +73,8 @@ sequential warm calls per mode after one warm-up, metadata cached. *p50 / p95 in
 includes the network from the machine that measured). Requests are Agility requests per call. **Declared** is the cost the
 tool reports to the budget; **Cold** is the measured worst case on an empty metadata cache (what the declared cost must
 cover); **Warm** with metadata cached. *Workers CPU* is the \`wrangler tail\` CPU time of a warm call on the ${results.plan}
-plan; *Node CPU* is the warm call in \`pnpm bench:worker\`, as a multiple of its calibration workload. A dash: not offered
+plan; *Node CPU* is the warm call in \`pnpm bench:worker\`, as a multiple of its calibration workload (the baseline value: the
+highest of the CI runs it was taken from). A dash: not offered
 in that mode (a report above the Free budget of 45, or a tool a mode does not run).
 
 | Tool | Declared | Cold | Warm | Node stdio | Node HTTP | Workers | Workers CPU ms | Node CPU (x cal.) |
