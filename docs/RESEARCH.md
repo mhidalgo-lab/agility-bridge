@@ -669,7 +669,12 @@ rows read. A Worker on `workers.dev` fetched another Worker of the same account 
   [registry#1468](https://github.com/modelcontextprotocol/registry/issues/1468)). What works: a personal access token
   (`login github --token`; classic `read:org`, or fine-grained *Members: read* owned by the org) or GitHub Actions OIDC
   (`login github-oidc`, `id-token: write`, no secret). The publisher's release archives carry a Sigstore bundle to verify
-  before running it. —
+  before running it, and each release has a `registry_<version>_checksums.txt` (Renovate's
+  `github-release-attachments` pin reads it).
+  *Live*, 2026-12-08: `GET /v0.1/servers/<url-encoded name>/versions/<version>` answers `200` for a listed version and
+  `404` (`Server not found`) for an unknown server or version; the `mcp-publisher` download from
+  `github.com/modelcontextprotocol/registry/releases/download/…` redirects to `release-assets.githubusercontent.com`. The
+  hosts `mcp-publisher login github-oidc` and `publish` reach from a runner are *unverified* until P9-31's first run. —
   [authentication](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx),
   [GitHub Actions](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/github-actions.mdx)
 - **OS keychains** without native modules: macOS `security` (read commands from stdin with `-i` so secrets never appear in

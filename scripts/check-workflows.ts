@@ -5,7 +5,8 @@
 //   to an allowlist of scopes;
 // - no `pull_request_target` and no self-hosted runners;
 // - every job on a Linux runner starts with step-security/harden-runner;
-// - a downloaded tool is verified against a sha256 pinned in the workflow.
+// - a downloaded tool is verified against a sha256 pinned in the workflow (a `curl -o /dev/null` status probe downloads
+//   nothing).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +43,25 @@ const JOB_WRITE_ALLOWLIST = new Set([
   'artifact-metadata',
 ]);
 const PINNED_USES = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}$/;
+
+/**
+ * Whether a `run` script downloads a file: any `curl` or `wget`, except a status probe, a line with a single `curl`
+ * whose body goes to `-o /dev/null` (it reads only the response code, so there is no file to verify; P9-31).
+ */
+export function downloads(run: string): boolean {
+  return run
+    .replace(/\\\n/g, ' ')
+    .split('\n')
+    .some((line) => {
+      if (!/\b(curl|wget)\b/.test(line)) return false;
+      const probe =
+        !/\bwget\b/.test(line) &&
+        (line.match(/\bcurl\b/g) ?? []).length === 1 &&
+        /\s-o\s+\/dev\/null(\s|$)/.test(line) &&
+        !/\s(-O|--remote-name)\b|\s>/.test(line);
+      return !probe;
+    });
+}
 
 export function checkWorkflow(file: string, source: string): string[] {
   const out: string[] = [];
@@ -93,7 +113,7 @@ export function checkWorkflow(file: string, source: string): string[] {
 
     for (const step of job.steps ?? []) {
       const run = step.run ?? '';
-      if (/\b(curl|wget)\b/.test(run) && !/sha256sum -c --strict/.test(run)) {
+      if (downloads(run) && !/sha256sum -c --strict/.test(run)) {
         out.push(`${file} ${id}: a downloaded file must be verified with \`sha256sum -c --strict\``);
       }
     }

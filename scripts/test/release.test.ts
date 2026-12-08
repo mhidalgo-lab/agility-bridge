@@ -294,6 +294,7 @@ interface Job {
   environment?: { name?: string } | string;
   if?: string;
   outputs?: Record<string, string>;
+  env?: Record<string, string>;
 }
 
 describe('.github/workflows/release.yml (THREAT_MODEL T18, P1-16)', () => {
@@ -315,8 +316,8 @@ describe('.github/workflows/release.yml (THREAT_MODEL T18, P1-16)', () => {
     expect(workflow.permissions).toEqual({});
   });
 
-  it('only the publish and image jobs can mint an OIDC token', () => {
-    expect(oidcJobs.map(([name]) => name)).toEqual(['publish', 'image']);
+  it('only the publish, image and registry jobs can mint an OIDC token', () => {
+    expect(oidcJobs.map(([name]) => name)).toEqual(['publish', 'image', 'registry']);
   });
 
   it('the OIDC job checks nothing out and runs no project or dependency code', () => {
@@ -525,6 +526,174 @@ describe('.github/workflows/release.yml (THREAT_MODEL T18, P1-16)', () => {
         });
       }
       expect(runs(image)).toContain('latest only from main');
+    });
+  });
+
+  describe('the MCP Registry listing (P9-31, L-513)', () => {
+    const registry = workflow.jobs['registry'];
+    const steps = registry?.steps ?? [];
+    const raw = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+    const step = (re: RegExp) => steps.find((s) => re.test(`${s.uses ?? ''} ${s.name ?? ''} ${s.run ?? ''}`));
+    const at = (re: RegExp) =>
+      steps.findIndex((s) => re.test(`${s.uses ?? ''} ${s.name ?? ''} ${s.run ?? ''}`));
+    const ctx = (ref: string, mode = 'release', enabled = 'true') => ({
+      'github.ref': ref,
+      'vars.AB_RELEASE_ENABLED': enabled,
+      'needs.plan.outputs.mode': mode,
+    });
+
+    it('holds only id-token, waits with publish for the release environment, and no secret', () => {
+      expect(registry?.permissions).toEqual({ 'id-token': 'write' });
+      expect(registry?.needs).toEqual(['plan', 'build']);
+      expect(registry?.needs).toEqual(workflow.jobs.publish?.needs);
+      expect(registry?.environment).toMatchObject({ name: 'release' });
+      expect(JSON.stringify(registry)).not.toMatch(/secrets\.|--token|login github(?!-oidc)/);
+      expect(step(/login github-oidc/)?.run).toContain('login github-oidc --registry "$REGISTRY_URL"');
+    });
+
+    it('runs on main only, with the opt-in variable, when the run publishes or releases', () => {
+      const guard = registry?.if as string;
+      expect(evalGuard(guard, ctx('refs/heads/main'))).toBe(true);
+      expect(evalGuard(guard, ctx('refs/heads/main', 'publish'))).toBe(true);
+      for (const mode of ['version', 'none', ''])
+        expect(evalGuard(guard, ctx('refs/heads/main', mode)), mode).toBe(false);
+      expect(evalGuard(guard, ctx('refs/heads/main', 'release', 'false'))).toBe(false);
+      for (const ref of [
+        'refs/heads/release/1.2',
+        'refs/heads/feature/x',
+        'refs/tags/v1.2.3',
+        'refs/pull/7/merge',
+      ])
+        expect(evalGuard(guard, ctx(ref)), ref).toBe(false);
+      expect(step(/Check the inputs/)?.run).toContain('the registry lists releases from main only');
+    });
+
+    it('gets server.json from the build artifact, not a checkout', () => {
+      const build = (workflow.jobs.build?.steps ?? []).map((s) => s.run ?? '').join('\n');
+      expect(build).toContain('cp server.json release-meta/server.json');
+      expect(step(/actions\/download-artifact@/)?.with).toMatchObject({
+        'artifact-ids': '${{ needs.build.outputs.artifact-id }}',
+      });
+    });
+
+    it('pins mcp-publisher for Renovate and verifies it before it runs', () => {
+      expect(raw).toMatch(
+        /# renovate: datasource=github-release-attachments depName=modelcontextprotocol\/registry\n\s*MCP_PUBLISHER_VERSION: v\d+\.\d+\.\d+\n(\s*#.*\n)*\s*MCP_PUBLISHER_SHA256: [0-9a-f]{64}\n/,
+      );
+      const download = step(/Download and verify mcp-publisher/)?.run ?? '';
+      expect(download.indexOf('sha256sum -c --strict')).toBeGreaterThan(download.indexOf('curl -fsSLO'));
+      expect(download.indexOf('sha256sum -c --strict')).toBeLessThan(download.indexOf('tar xzf'));
+    });
+
+    it('checks npm, server.json and the listing before any download or sign-in, and publishes once', () => {
+      const npm = at(/npm view "agility-bridge@\$\{VERSION\}" version/);
+      const entry = at(/Check server.json against the release/);
+      const listed = at(/Already listed/);
+      const download = at(/Download and verify mcp-publisher/);
+      const publish = at(/login github-oidc/);
+      expect(npm).toBeGreaterThan(-1);
+      const order = [npm, entry, listed, download, publish];
+      for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThan(order[i - 1] as number);
+      for (const s of steps.slice(npm + 1))
+        expect(s.if, s.name).toContain("steps.npm.outputs.live == 'true'");
+      for (const s of steps.slice(listed + 1))
+        expect(s.if, s.name).toContain("steps.listed.outputs.listed == 'false'");
+      const run = steps[publish]?.run ?? '';
+      expect(run.indexOf(' validate ')).toBeLessThan(run.indexOf(' login github-oidc'));
+      expect(run.indexOf(' login github-oidc')).toBeLessThan(run.indexOf(' publish '));
+    });
+
+    function runStep(script: string, files: Record<string, string>, stubs: Record<string, string>, env = {}) {
+      const dir = mkdtempSync(join(tmpdir(), 'registry-'));
+      for (const [name, body] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, name)), { recursive: true });
+        writeFileSync(join(dir, name), body);
+      }
+      mkdirSync(join(dir, 'bin'));
+      for (const [name, body] of Object.entries(stubs)) {
+        writeFileSync(join(dir, 'bin', name), `#!/bin/bash\n${body}\n`);
+        chmodSync(join(dir, 'bin', name), 0o755);
+      }
+      const output = join(dir, 'output.txt');
+      writeFileSync(output, '');
+      const result = spawnSync('bash', ['-c', `set -eo pipefail\n${script}`], {
+        env: {
+          PATH: `${join(dir, 'bin')}:${process.env['PATH']}`,
+          ...(registry?.env ?? {}),
+          VERSION: '1.2.3',
+          RUNNER_TEMP: dir,
+          GITHUB_OUTPUT: output,
+          ...env,
+        },
+        encoding: 'utf8',
+        cwd: dir,
+      });
+      return { ...result, output: readFileSync(output, 'utf8') };
+    }
+
+    describe('server.json check (stub npm)', () => {
+      const script = step(/Check server.json against the release/)?.run ?? '';
+      const entry = (over: Record<string, unknown> = {}, pkg: Record<string, unknown> = {}) =>
+        JSON.stringify({
+          name: 'io.github.mhidalgo-lab/agility-bridge',
+          version: '1.2.3',
+          packages: [{ registryType: 'npm', identifier: 'agility-bridge', version: '1.2.3', ...pkg }],
+          ...over,
+        });
+      const npm = (mcpName = 'io.github.mhidalgo-lab/agility-bridge') => ({ npm: `echo ${mcpName}` });
+      const files = (body: string) => ({ 'dist-release/release-meta/server.json': body });
+
+      it('passes for this release', () => {
+        expect(runStep(script, files(entry()), npm()).status).toBe(0);
+      });
+
+      it.each([
+        ['a different version', entry({ version: '1.2.2' })],
+        ['a different package version', entry({}, { version: '1.2.2' })],
+        ['another server name', entry({ name: 'io.github.someone/agility-bridge' })],
+        ['another package', entry({}, { identifier: 'other' })],
+      ])('fails on %s before any sign-in', (_, body) => {
+        const r = runStep(script, files(body), npm());
+        expect(r.status).toBe(1);
+        expect(r.stdout).toMatch(/does not describe/);
+      });
+
+      it('fails when server.json is missing or the npm package names another server', () => {
+        expect(runStep(script, {}, npm()).stdout).toMatch(/missing from the build artifact/);
+        const r = runStep(script, files(entry()), npm('io.github.someone/x'));
+        expect(r.status).toBe(1);
+        expect(r.stdout).toMatch(/has mcpName/);
+      });
+    });
+
+    describe('already-listed check (stub curl)', () => {
+      const script = step(/Already listed/)?.run ?? '';
+      const curl = (code: string) => ({ curl: `echo "$@" >> "$RUNNER_TEMP/calls"\nprintf ${code}` });
+
+      it('skips a version the registry already has (rerun)', () => {
+        const r = runStep(script, {}, curl('200'));
+        expect(r.status).toBe(0);
+        expect(r.output).toBe('listed=true\n');
+      });
+
+      it('publishes a version the registry does not have', () => {
+        const r = runStep(script, {}, curl('404'));
+        expect(r.status).toBe(0);
+        expect(r.output).toBe('listed=false\n');
+      });
+
+      it('fails on any other answer instead of guessing', () => {
+        const r = runStep(script, {}, curl('503'));
+        expect(r.status).toBe(1);
+        expect(r.stdout).toMatch(/HTTP 503/);
+      });
+
+      it('asks for this server and version', () => {
+        const r = runStep(`${script}\ncat "$RUNNER_TEMP/calls"`, {}, curl('404'));
+        expect(r.stdout).toContain(
+          'https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mhidalgo-lab%2Fagility-bridge/versions/1.2.3',
+        );
+      });
     });
   });
 

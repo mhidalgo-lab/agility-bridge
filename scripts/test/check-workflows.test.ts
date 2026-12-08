@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkWorkflow, findViolations } from '../check-workflows.ts';
+import { checkWorkflow, downloads, findViolations } from '../check-workflows.ts';
 
 const HARDEN = 'step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1';
 const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
@@ -83,6 +83,31 @@ describe('checkWorkflow', () => {
     expect(checkWorkflow('x.yml', src)).toEqual([
       'x.yml build: a downloaded file must be verified with `sha256sum -c --strict`',
     ]);
+  });
+
+  it('accepts a status probe whose body goes to /dev/null (P9-31), and nothing broader', () => {
+    expect(downloads(`code="$(curl -sS -o /dev/null -w '%{http_code}' "https://example.com/v0/x")"`)).toBe(
+      false,
+    );
+    expect(downloads('code="$(curl -sS \\\n  -o /dev/null -w "%{http_code}" https://example.com)"')).toBe(
+      false,
+    );
+    expect(downloads('echo no download here')).toBe(false);
+    // Anything that could leave a file behind still needs the checksum.
+    expect(downloads('curl -fsSLO https://example.com/tool.tar.gz')).toBe(true);
+    expect(downloads('curl -fsSL -o tool.tgz https://example.com/tool.tgz')).toBe(true);
+    expect(downloads('curl -o /dev/null https://a && curl -fsSLo t.tgz https://b')).toBe(true);
+    expect(downloads('curl -o /dev/null -O https://example.com/tool.tgz')).toBe(true);
+    expect(downloads('curl -o /dev/null -w "%{http_code}" https://example.com > code.txt')).toBe(true);
+    expect(downloads('wget -O /dev/null https://example.com')).toBe(true);
+    expect(downloads('curl -o /dev/null https://a\ncurl -fsSL https://b | tar xz')).toBe(true);
+    const probe = workflow({
+      steps: [
+        `uses: ${HARDEN}`,
+        `run: code="$(curl -sS -o /dev/null -w '%{http_code}' https://example.com)"`,
+      ],
+    });
+    expect(checkWorkflow('x.yml', probe)).toEqual([]);
   });
 });
 
