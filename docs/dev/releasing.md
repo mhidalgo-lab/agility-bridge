@@ -156,7 +156,7 @@ the first full run of those steps (watch the harden-runner log, [egress](#egress
 | Rejected on npmjs.com | Rerun: the version is staged again. |
 | `image` failed after the version went live | *Re-run failed jobs* in that run (the plan outputs are reused; a later run would plan `none`). An `X.Y.Z` tag that already exists is never pushed over: the rerun keeps its digest, re-tags and attests it. |
 | `registry` failed after the version went live | *Re-run failed jobs* in that run, as for `image`. A version the registry already lists is reported and not published again, so a rerun after a successful publish (for example a failed check right after it) ends green. |
-| Version released before P9-31 (0.9.0) | Not listed automatically: publish it once by hand ([registry-listing guide](../guide/registry-listing.md)); the next release is listed by the workflow. |
+| Version released before P9-31 | 0.9.0 was listed by hand on 2026-12-08 ([registry-listing guide](../guide/registry-listing.md)); from the next release the workflow lists it. |
 
 ## Egress of the publish, image and registry jobs
 

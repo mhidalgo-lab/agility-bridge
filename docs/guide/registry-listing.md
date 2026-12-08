@@ -22,7 +22,7 @@
 npm: it signs in with GitHub OIDC (no token), skips a version that is already listed and lists nothing from a backport
 branch ([releasing, step 8](../dev/releasing.md#flow)). Nothing to do but approve the `release` environment as usual.
 
-**By hand (owner)**, for a version released before P9-31 (0.9.0) or if the job cannot run:
+**By hand (owner)**, if the job cannot run (0.9.0, released before P9-31, was listed this way):
 
 1. Release the npm package first: the registry validates that the version named in `server.json` exists on npm and
    that the package's `mcpName` matches.
@@ -40,8 +40,9 @@ branch ([releasing, step 8](../dev/releasing.md#flow)). Nothing to do but approv
 The registry takes a new version, not an edit of an old one, so a version is published once; the workflow skips a
 version you already published by hand.
 
-`mcp-publisher validate` (1.8.23) accepted `server.json` 0.9.0 against the live registry on 2026-12-08; the publish
-itself is still to do.
+0.9.0 was listed by hand on 2026-12-08 (`mcp-publisher` 1.8.23, token sign-in): `GET
+/v0.1/servers/io.github.mhidalgo-lab%2Fagility-bridge/versions/0.9.0` answers `200`, the entry is `active` and latest,
+and matches `server.json` except that the registry drops `"isRequired": false` (the default).
 
 ## Listing the plugin (owner)
 

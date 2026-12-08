@@ -56,7 +56,8 @@ and needs no secret.
 - `scripts/check-workflows.ts` required `sha256sum -c --strict` in any step using `curl`; the already-listed check is a
   status probe whose body goes to `-o /dev/null`, so the rule now exempts exactly that shape (one `curl`, `-o
   /dev/null`, no `-O`, no redirect), with tests. Every other download still needs the checksum.
-- Version 0.9.0 was released before this job: the owner lists it by hand once (`docs/guide/registry-listing.md`).
+- Version 0.9.0 was released before this job: the owner listed it by hand on 2026-12-08 (`docs/guide/registry-listing.md`),
+  so the first release after the merge is the job's first real run (last acceptance criterion).
 
 ## Security notes
 THREAT_MODEL T18 (malicious dependency, action or artifact): a new binary runs in a release job holding `id-token:
