@@ -432,4 +432,5 @@ Status lives in each task file.
 | P9-29 | [Agent Plugins manifest and agent-facing discoverability](tasks/phase-9-hardening-launch/P9-29-agent-plugins-manifest.md) | medium | — | review |
 | P9-30 | [Organise the documentation site like relic-bridge's](tasks/phase-9-hardening-launch/P9-30-docs-site-layout.md) | medium | P9-04 | review |
 | P9-31 | [Publish to the MCP Registry from the release workflow (GitHub OIDC)](tasks/phase-9-hardening-launch/P9-31-registry-publish-oidc.md) | medium | — | review |
+| P9-32 | [README badges for the M8ven and mcprush listings](tasks/phase-9-hardening-launch/P9-32-listing-badges.md) | low | — | review |
 <!-- tasks:end -->
