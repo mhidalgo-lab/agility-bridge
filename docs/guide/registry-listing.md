@@ -53,6 +53,12 @@ and matches `server.json` except that the registry drops `"isRequired": false` (
   plugin manifest has the fields such a listing reads from `plugin.json` (`homepage`, `repository`, `license`); an
   `icon`, a `supportUrl` and a `privacyPolicyUrl` are not set and are the owner's to choose.
 
+## Other directories (owner)
+
+agility-bridge is also listed on [M8ven](https://m8ven.ai/mcp/mhidalgo-lab/agility-bridge) and
+[mcprush](https://mcprush.com/to/agility-bridge-mcp). The owner manages both listings through the directories' own
+accounts; their score badges are in the README. The scores are computed by the directories, not by this repository.
+
 ## Verification still to record
 
 Each of these needs the real client and its version, and is recorded in the

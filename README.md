@@ -13,6 +13,8 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mhidalgo-lab/agility-bridge/badge)](https://scorecard.dev/viewer/?uri=github.com/mhidalgo-lab/agility-bridge)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16294/badge)](https://www.bestpractices.dev/projects/16294)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![M8ven Score](https://m8ven.ai/badge/mcp/mhidalgo-lab/agility-bridge)](https://m8ven.ai/mcp/mhidalgo-lab/agility-bridge?s=readme)
+[![Agility Bridge MCP on mcprush](https://mcprush.com/badge/agility-bridge-mcp/score.svg)](https://mcprush.com/to/agility-bridge-mcp?ref=badge)
 
 An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI agents — GitHub Copilot
 (VS Code, JetBrains, CLI), Claude (Code, Desktop, claude.ai, mobile), Cursor, Windsurf and others — work with
