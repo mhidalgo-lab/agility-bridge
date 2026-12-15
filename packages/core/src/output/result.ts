@@ -41,6 +41,8 @@ export interface TextBlock {
   readonly text: string;
   /** Most characters shown (at most `MAX_TEXT_BLOCK_CHARS`); the rest is cut and `cut` says so. */
   readonly maxChars: number;
+  /** Shown right after the data block with this index; after every data block when absent. */
+  readonly after?: number;
 }
 
 /** The most characters one text block shows. */
@@ -50,7 +52,7 @@ export interface OutputSpec {
   readonly summary: Line;
   readonly notes?: readonly Line[];
   readonly blocks?: readonly Block[];
-  /** Text blocks, shown after the data blocks. */
+  /** Text blocks, shown after the data blocks (or after the one each names). */
   readonly texts?: readonly TextBlock[];
   readonly format?: OutputFormat;
   readonly caps?: Partial<OutputCaps>;
@@ -138,8 +140,21 @@ export function shapeOutput(ctx: ToolContext, spec: OutputSpec): ShapedOutput {
   for (const note of spec.notes ?? []) (isPure(note) ? lines : enveloped).push(`Note: ${lineText(note)}`);
   if (enveloped.length > 0) lines.push(envelope(enveloped.join('\n'), id, 'summary and notes'));
 
+  const shownTexts: Array<{ text: string; cut: boolean }> = [];
+  const texts = spec.texts ?? [];
+  const blockCount = spec.blocks?.length ?? 0;
+  const emitTexts = (after: number | undefined) => {
+    texts.forEach((block, i) => {
+      const at = block.after !== undefined && block.after < blockCount ? block.after : undefined;
+      if (at !== after) return;
+      const shown = safeText(block.text, Math.min(Math.max(1, block.maxChars), MAX_TEXT_BLOCK_CHARS));
+      shownTexts[i] = shown;
+      if (block.title !== undefined) lines.push(`${block.title}:`);
+      lines.push(envelope(shown.text === '' ? '(empty)' : shown.text, id, block.source));
+    });
+  };
   const formatted: FormattedRows[] = [];
-  for (const block of spec.blocks ?? []) {
+  for (const [index, block] of (spec.blocks ?? []).entries()) {
     const f = formatRows(minimise(block.rows), {
       ...spec.caps,
       ...(spec.format === undefined ? {} : { format: spec.format }),
@@ -149,15 +164,9 @@ export function shapeOutput(ctx: ToolContext, spec: OutputSpec): ShapedOutput {
     formatted.push(f);
     if (block.title !== undefined) lines.push(`${block.title}:`);
     lines.push(f.rows.length === 0 && f.droppedRows === 0 ? f.body : envelope(f.body, id, block.source));
+    emitTexts(index);
   }
-
-  const shownTexts: Array<{ text: string; cut: boolean }> = [];
-  for (const block of spec.texts ?? []) {
-    const shown = safeText(block.text, Math.min(Math.max(1, block.maxChars), MAX_TEXT_BLOCK_CHARS));
-    shownTexts.push(shown);
-    if (block.title !== undefined) lines.push(`${block.title}:`);
-    lines.push(envelope(shown.text === '' ? '(empty)' : shown.text, id, block.source));
-  }
+  emitTexts(undefined);
 
   const structuredExtra =
     spec.structured === undefined

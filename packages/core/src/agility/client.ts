@@ -46,7 +46,7 @@ type Endpoint =
   | 'rest-1.v1/Data'
   | 'rest-1.v1/Hist'
   | 'api/asset'
-  | 'attachments.img'
+  | 'attachment.img'
   | 'embedded.img'
   | 'downloadblob.img'
   | 'expressionimage.img';
@@ -448,21 +448,23 @@ export class AgilityClient {
   }
 
   /**
-   * `GET attachments.img/<id>`: the content of one attachment (P6-04, THREAT_MODEL A8). The response is refused before
+   * `GET attachment.img/<id>`: the content of one attachment (P6-04, THREAT_MODEL A8). The response is refused before
    * its body is read unless its content type is in `allowedTypes`, and the body is cut off as soon as it passes
    * `maxBytes` (counted on the stream, never from `Content-Length`). One request; the caller verified scope first.
+   * `maxBytes` is the workspace's attachment cap, not the response cap: the tool returns a bounded slice of the text
+   * (P9-34, L-515). Verified live on 2026-12-15: `attachments.img/<id>`, the developer library's spelling, answers 404.
    */
   attachmentContent(
     id: number | string,
     options: { readonly maxBytes: number; readonly allowedTypes: readonly string[] },
   ): Promise<AgilityResponse<AttachmentContent>> {
     return this.#send({
-      endpoint: 'attachments.img',
+      endpoint: 'attachment.img',
       method: 'GET',
-      segments: ['attachments.img', assetId(id)],
+      segments: ['attachment.img', assetId(id)],
       expect: 'binary',
       binary: {
-        maxBytes: Math.min(options.maxBytes, this.#ctx.limits.maxResponseBytes),
+        maxBytes: options.maxBytes,
         allowedTypes: options.allowedTypes,
       },
       write: false,

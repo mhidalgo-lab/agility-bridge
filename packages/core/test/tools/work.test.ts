@@ -144,13 +144,15 @@ function world(prefix = 'B', poisoned = false, tasks = 2): NonNullable<FakeAgili
 }
 
 function setup(
-  options: { prefix?: string; poisoned?: boolean; tasks?: number } = {},
+  options: { prefix?: string; poisoned?: boolean; tasks?: number; description?: string } = {},
   over: Partial<ToolContext> = {},
 ) {
-  const fake = new FakeAgility({
-    meta: SNAPSHOT,
-    assets: world(options.prefix, options.poisoned, options.tasks),
-  });
+  const assets = world(options.prefix, options.poisoned, options.tasks);
+  if (options.description !== undefined) {
+    const story = (assets['Story'] ?? []).find((r) => r['_oid'] === 'Story:1001') as Record<string, unknown>;
+    story['Description'] = options.description;
+  }
+  const fake = new FakeAgility({ meta: SNAPSHOT, assets });
   const ctx = (o: Partial<ToolContext> = {}) =>
     makeContext({
       fetch: fake.fetch,
@@ -284,6 +286,34 @@ describe('get_work_item', () => {
     expect((bad['_meta'] as Record<string, { code?: string }>)['agility-bridge/error']?.code).toBe(
       'AB_INPUT_INVALID',
     );
+  });
+
+  it('returns a long description whole, as a text block after the item (P9-34)', async () => {
+    const body = Array.from({ length: 1_000 }, (_, i) => `w${i}`).join(' ');
+    expect(body.length).toBeGreaterThan(4_000);
+    const { ctx } = setup({ description: `<p>${body}</p>` });
+    const r = await call(getWorkItem, ctx(), { asset: 'B-01001' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    const out = s(r) as unknown as { item: { description: string }; partial?: boolean };
+    expect(out.item.description).toBe(body);
+    expect(out.partial).toBeUndefined();
+    expect(text(r)).toContain('w999');
+    expect(text(r)).toMatch(/Description:\n.*<untrusted-data id="[0-9a-f]{16}" source="description">/s);
+    expect(text(r).indexOf('Description:')).toBeLessThan(text(r).indexOf('Children:'));
+    expect(text(r)).not.toContain('was cut');
+  });
+
+  it('cuts a description past 20,000 characters with a note and partial (P9-34)', async () => {
+    const body = 'word '.repeat(5_000);
+    const { ctx } = setup({ description: `<p>${body}<script>alert(1)</script></p>` });
+    const r = await call(getWorkItem, ctx(), { asset: 'B-01001' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    const out = s(r) as unknown as { item: { description: string }; partial?: boolean; notes: string[] };
+    expect(out.partial).toBe(true);
+    expect(out.item.description.length).toBe(20_000);
+    expect(out.item.description.endsWith('…')).toBe(true);
+    expect(out.notes.join('\n')).toContain('The description is longer than 20000 characters and was cut');
+    expect(text(r)).not.toContain('alert(1)');
   });
 
   it('marks the result partial when children are capped', async () => {

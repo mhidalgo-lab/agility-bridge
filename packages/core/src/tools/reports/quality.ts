@@ -15,7 +15,7 @@ import { invalid } from '../../query/limits.ts';
 import { BACKLOG_ITEM_QUALITY_RUBRIC, type RubricCriterion } from '../../rubric.ts';
 import { defineTool, type ToolDefinition } from '../../tool.ts';
 import { isAcceptanceAttribute, workItemArg } from '../common.ts';
-import { getWorkItem } from '../work/get-item.ts';
+import { getWorkItem, MAX_ITEM_TEXT_CHARS } from '../work/get-item.ts';
 import {
   allQueries,
   incomplete,
@@ -59,8 +59,8 @@ export interface PriorityRead {
   readonly unread?: PriorityUnread;
 }
 
-/** The characters from which the item shaper cuts a description (ADR-0015 hard maximum for one value). */
-export const DESCRIPTION_CUT_AT = 4_000;
+/** The characters from which `get_work_item` cuts a description (its text block cap, P9-34). */
+export const DESCRIPTION_CUT_AT: number = MAX_ITEM_TEXT_CHARS;
 /** True when a description reached the shaper's cap and was cut (the cut is marked with an ellipsis). */
 export const descriptionWasCut = (description: string): boolean =>
   description.length >= DESCRIPTION_CUT_AT && description.endsWith('…');

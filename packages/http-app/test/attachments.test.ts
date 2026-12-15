@@ -30,7 +30,7 @@ function setup() {
     options: {
       assets,
       agility: (_req: Request, call: { path: string }) => {
-        if (!call.path.startsWith('attachments.img/')) return undefined;
+        if (!call.path.startsWith('attachment.img/')) return undefined;
         served.push(call.path);
         return new Response(SECRET_CONTENT, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
       },
@@ -71,7 +71,7 @@ describe('get_attachment over HTTP', () => {
     });
     expect(r.isError, JSON.stringify(r.content)).toBeFalsy();
     expect(JSON.stringify(r.content)).toContain(SECRET_CONTENT);
-    expect(served).toEqual(['attachments.img/1']);
+    expect(served).toEqual(['attachment.img/1']);
     await client.close();
 
     await w.storage.grants.update(w.ids.aliceGrant, { limits: { attachmentDownload: false } });

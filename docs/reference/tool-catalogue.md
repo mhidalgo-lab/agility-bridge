@@ -124,9 +124,12 @@ the grant keeps it on (a grant can only turn it off, and only lower `attachmentM
 `AB_ATTACHMENT_MAX_BYTES`, `AB_ATTACHMENT_TYPES`). Checks, in order: the asset is in scope (resolver, project predicate,
 row recheck); the attachment row is the one asked for and belongs to that asset; its stored content type is on the
 allowlist (default `text/plain`, `text/markdown`, `text/csv`, `application/json`; HTML, SVG, XML and JavaScript never);
-then one content request whose response type is checked again and whose body is cut at the size cap on the stream; the
-text must be valid UTF-8 without NUL. The call spends from the budget and is audited (asset number, attachment id,
-size, type). See [THREAT_MODEL](../THREAT_MODEL.md) A8 and D-86 … D-88.
+then one content request (`attachment.img/<id>`) whose response type is checked again and whose body is cut at the
+size cap on the stream; the text must be valid UTF-8 without NUL. The size cap is `attachmentMaxBytes`, not the response
+cap: each call returns a slice of at most 100,000 characters, so a text larger than one response is read in steps
+(P9-34). The call spends from the budget and is audited (asset number, attachment id, size, type). When download is on,
+`list_attachments` marks each attachment `readable` (type on the allowlist and, where the instance stores a size, within
+the cap). See [THREAT_MODEL](../THREAT_MODEL.md) A8 and D-86 … D-88.
 
 ## Write tools (Phase 7, opt-in)
 

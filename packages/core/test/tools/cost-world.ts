@@ -80,7 +80,7 @@ export function costFakeOptions(): FakeAgilityOptions {
     override: (_req, call) => {
       if (call.path === 'embedded.img/42')
         return new Response(TINY_PNG, { status: 200, headers: { 'content-type': 'image/png' } });
-      if (call.path.startsWith('attachments.img/'))
+      if (call.path.startsWith('attachment.img/'))
         return new Response('Hello', {
           status: 200,
           headers: { 'content-type': 'text/plain; charset=utf-8' },

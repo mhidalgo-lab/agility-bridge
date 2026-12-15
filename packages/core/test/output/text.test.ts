@@ -51,6 +51,26 @@ describe('htmlToText', () => {
     expect(htmlToText('a < b and c>d')).toBe('a < b and c>d');
   });
 
+  it('renders a table row per line and drops empty headings (P9-34)', () => {
+    const html =
+      '<h2>Summary</h2><table><tbody>' +
+      '<tr><td><p><strong>Type</strong></p></td><td><p>First line</p><p>second<br>third</p></td></tr>' +
+      '<tr><th>Pipe</th><td>a | b</td></tr>' +
+      '<tr><td><ul><li>one</li><li>two</li></ul></td><td><h3>Not a heading</h3></td></tr>' +
+      '</tbody></table><p>After</p><h2><br></h2>';
+    expect(htmlToText(html)).toBe(
+      [
+        '## Summary',
+        '',
+        '| **Type** | First line second third |',
+        '| Pipe | a \\| b |',
+        '| - one - two | Not a heading |',
+        '',
+        'After',
+      ].join('\n'),
+    );
+  });
+
   it('is linear on hostile input', () => {
     const t = performance.now();
     htmlToText('<a href="'.repeat(20_000));

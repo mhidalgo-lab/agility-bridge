@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// P6-04 live suite: conversations and attachment metadata against the read-only tenant. The guard (P0-12) allows no
-// attachment content request (`attachments.img`), so the download itself is verified on fixtures only; here
-// `get_attachment` is checked up to the point where it would fetch content (scope and metadata checks, with every
-// content type refused, so nothing is requested). Assertions are on counts and shapes; nothing from the tenant is printed.
+// P6-04 live suite: conversations and attachment metadata against the read-only tenant. `get_attachment` is checked up
+// to the point where it would fetch content (every content type refused, so nothing is requested) and, since P9-34, one
+// real download of a text attachment through `attachment.img/<id>` (a GET the guard allows). Assertions are on counts
+// and shapes; nothing from the tenant is printed.
 import { describe, expect, it } from 'vitest';
 import {
   agilityClient,
@@ -204,5 +204,38 @@ describe.skipIf(!target)('collaboration tools against the live tenant (read-only
       );
       expect(code(off)).toBe('AB_TOOL_DISABLED');
     }
+  });
+
+  it('get_attachment downloads a real text attachment through attachment.img (P9-34), shapes only', {
+    timeout: 120_000,
+  }, async () => {
+    const ctx = liveContext();
+    const recent = (
+      await agilityClient(ctx).query<Rows>({
+        from: 'Attachment',
+        select: ['Asset'],
+        where: { ContentType: 'text/plain' },
+        sort: ['-ID'],
+        page: { start: 0, size: 20 },
+      })
+    ).data[0];
+    const row = (recent ?? []).find((r) =>
+      /^(Story|Defect|Task|Test|Epic|Issue|Request):\d+$/.test(oidOf(r['Asset']) ?? ''),
+    );
+    if (row === undefined) return; // No text attachment on a work item in the tenant: nothing to download.
+    const download = liveContext({
+      limits: { ...DEFAULT_LIMITS, attachmentDownload: true, attachmentMaxBytes: 8 * 1024 * 1024 },
+    });
+    const r = await rpc(() => buildMcpServer({ tools: [getAttachment], ctx: download }), 'tools/call', {
+      name: 'get_attachment',
+      arguments: { asset: oidOf(row['Asset']), attachment: oidOf(row['_oid']), max_characters: 100 },
+    });
+    expect(code(r)).toBeUndefined();
+    expect(r['isError']).toBeUndefined();
+    const attachment = (r['structuredContent'] as { attachment: { bytes: number; contentType: string } })
+      .attachment;
+    expect(attachment.contentType).toBe('text/plain');
+    expect(attachment.bytes).toBeGreaterThan(0);
+    expect(download.budget.used).toBeLessThanOrEqual(getAttachment.cost);
   });
 });

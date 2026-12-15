@@ -5,7 +5,9 @@ import { capBudget } from '../../context.ts';
 import { resolveAsset } from '../../identity/resolve.ts';
 import { inScope, oidsOf, sanitizeRow } from '../../identity/scope.ts';
 import { metadataFor } from '../../metadata/service.ts';
-import { shapeOutput, untrusted } from '../../output/result.ts';
+import { safeText } from '../../output/format.ts';
+import { shapeOutput, type TextBlock, untrusted } from '../../output/result.ts';
+import { richText } from '../../output/text.ts';
 import { type CompiledQuery, compileQuery } from '../../query/compiler.ts';
 import { invalid } from '../../query/limits.ts';
 import { defineTool, type ToolDefinition } from '../../tool.ts';
@@ -16,6 +18,11 @@ const COST = 24;
 const MAX_CHILDREN = 20;
 const MAX_LINKS = 20;
 const MAX_COMMENTS = 50;
+/**
+ * Most characters of the description and of the acceptance criteria, each shown as a text block: well past the 4,000
+ * of a table value, within ADR-0015's data block cap (P9-34).
+ */
+export const MAX_ITEM_TEXT_CHARS = 20_000;
 
 type Row = Record<string, unknown>;
 
@@ -163,30 +170,33 @@ export const getWorkItem: ToolDefinition = defineTool({
     if (skipped.length > 0) notes.push(`Not shown, not allowed in this workspace: ${skipped.join(', ')}.`);
     if (input.skip_related === true) notes.push('Children, links and comments were skipped (skip_related).');
     const commentCount = comments === undefined ? undefined : comments.rows.length;
+    // Description and acceptance criteria as text blocks right after the item: rich text converted here, then cleaned,
+    // redacted, cut and enveloped by the shaper like any text block (L-038).
+    const longTexts: Array<TextBlock & { field: 'description' | 'acceptanceCriteria' }> = [];
+    for (const [field, title, source] of [
+      ['description', 'Description', 'description'],
+      ['acceptanceCriteria', 'Acceptance criteria', 'acceptance criteria'],
+    ] as const) {
+      const raw = item[field];
+      if (typeof raw !== 'string') continue;
+      const converted = richText(raw);
+      if (safeText(converted, MAX_ITEM_TEXT_CHARS).cut) {
+        partial = true;
+        notes.push(
+          `The ${title.toLowerCase()} is longer than ${MAX_ITEM_TEXT_CHARS} characters and was cut (marked …): open the item in Agility for the rest.`,
+        );
+      }
+      longTexts.push({ field, title, source, text: converted, maxChars: MAX_ITEM_TEXT_CHARS, after: 0 });
+    }
     const details = Object.entries(item)
       .filter(([k]) => k !== 'description' && k !== 'acceptanceCriteria')
       .map(([field, value]) => ({ field, value }));
-    const { output, blocks } = shapeOutput(ctx, {
+    const { output, blocks, texts } = shapeOutput(ctx, {
       summary: [`${target.assetType} ${String(item['number'] ?? target.oid)}: `, untrusted(item['name'])],
       notes,
+      texts: longTexts,
       blocks: [
         { title: 'Item', source: 'work item', rows: details },
-        {
-          title: 'Description',
-          source: 'description',
-          rows: item['description'] === undefined ? [] : [{ description: item['description'] }],
-          richText: ['description'],
-        },
-        ...(item['acceptanceCriteria'] === undefined
-          ? []
-          : [
-              {
-                title: 'Acceptance criteria',
-                source: 'acceptance criteria',
-                rows: [{ acceptanceCriteria: item['acceptanceCriteria'] }],
-                richText: ['acceptanceCriteria'],
-              },
-            ]),
         {
           title: 'Children',
           source: 'child work items',
@@ -200,11 +210,12 @@ export const getWorkItem: ToolDefinition = defineTool({
       ...(input.format === undefined ? {} : { format: input.format }),
       meta: { queries: queries.map((q) => q.compiled.masked) },
     });
+    // structuredContent carries the text exactly as shown in the enveloped blocks.
     const shownItem = { ...item };
-    const desc = blocks[1]?.rows[0]?.['description'];
-    if (desc !== undefined) shownItem['description'] = desc;
-    const ac = blocks.find((b) => b.columns.includes('acceptanceCriteria'))?.rows[0]?.['acceptanceCriteria'];
-    if (ac !== undefined) shownItem['acceptanceCriteria'] = ac;
+    longTexts.forEach((t, i) => {
+      const shown = texts[i];
+      if (shown !== undefined) shownItem[t.field] = shown.text;
+    });
     const childBlock = blocks.find((b) => b.columns.includes('toDoHours'));
     const linkBlock = blocks.at(-1);
     return {

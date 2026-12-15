@@ -35,8 +35,8 @@ What it checks (about 40 read requests, one at a time):
 
 - `live/collaboration.live.test.ts` (P6-04): `get_conversations` and `list_attachments` on real assets (counts and shapes
   only), the product attributes they read, and `get_attachment` up to its metadata checks (scope, ID and parent match,
-  every content type refused, so no content request is made). **Gap:** the guard allows no `attachments.img` request, so
-  the download itself is verified on fixtures only (tracked in P6-19).
+  every content type refused, so no content request is made). Since P9-34 the guard allows `GET attachment.img/<id>` and
+  one real text attachment on a work item is downloaded through `get_attachment` (type and byte count only).
 
 - `live/sprint.live.test.ts` (P6-02): `get_sprint` on a recently used past and current sprint (picked by one read of the newest
   items, addressed by OID): the categories add up to the items counted, history is at most 15 ordered points never after now,

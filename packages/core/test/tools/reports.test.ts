@@ -866,11 +866,11 @@ describe('work_item_quality edge semantics (P6-46)', () => {
     const w = world();
     const story = (w['Story'] ?? []).find((r) => r['Number'] === 'B-01002');
     if (story === undefined) throw new Error('no story');
-    (story as Record<string, unknown>)['Description'] = `<p>${'word '.repeat(1_200)}TBD</p>`;
+    (story as Record<string, unknown>)['Description'] = `<p>${'word '.repeat(4_200)}TBD</p>`;
     const { call } = rig({ fake: { assets: w } });
     const r = await call('work_item_quality', { asset: 'B-01002' });
     expect(r['isError'], text(r)).toBeUndefined();
-    expect(text(r)).toContain('The description was cut at 4,000 characters');
+    expect(text(r)).toContain('The description was cut at 20,000 characters');
     expect(s(r).descriptionCut).toBe(true);
     expect(s(r).partial).toBe(true);
   });

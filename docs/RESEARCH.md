@@ -57,7 +57,7 @@ Abbreviation: **DL** = `https://docs.digital.ai/agility/docs/developerlibrary/` 
 | `meta.v1` | `/meta.v1[/<AssetType>[/<Attribute or Operation>]]` | GET, XML or **JSON** (`Accept: application/json`, *live* 2026-10-20), **no authentication** | Schema: asset types, attributes, types, inheritance, operations, validators | [DL meta API](https://docs.digital.ai/agility/docs/developerlibrary/meta-api) |
 | `api/asset` (Bulk API) | `/api/asset[?previewOnly=true]` | POST, JSON (object or array) | Create, update, add/remove relations, execute operations; deferred execution with `previewOnly` | [Bulk API](https://docs.digital.ai/agility/docs/agility-bulk-api), [quickstart](https://docs.digital.ai/agility/docs/bulk-api-quickstart), [advanced topics](https://docs.digital.ai/agility/docs/advanced-bulk-topics) |
 | `api/ActivityStream` | `/api/ActivityStream/<OID>` | GET, JSON | Activity feed; "may not contain every change" | [DL activity stream](https://docs.digital.ai/agility/docs/developerlibrary/activity-stream) |
-| `attachments.img` | `/attachments.img/<id>` | GET / POST multipart | Attachment content (two steps: create the `Attachment` asset, then upload) | [DL attachments](https://docs.digital.ai/agility/docs/developerlibrary/working-with-attachments-and-images) |
+| `attachment.img` | `/attachment.img/<id>` | GET / POST multipart | Attachment content (two steps: create the `Attachment` asset, then upload). *Live (2026-12-15, P9-34):* `attachment.img/<id>` answers `200` with the stored type; the developer library's `attachments.img/<id>` answers `404` | [DL attachments](https://docs.digital.ai/agility/docs/developerlibrary/working-with-attachments-and-images) |
 | `api/tags` | `/api/tags/...` | GET/POST, JSON only | Tag management (assignment via the `TaggedWith` relation) | [DL tags](https://docs.digital.ai/agility/docs/developerlibrary/api-tags) |
 | `assetdetail.v1` | `/assetdetail.v1?oid=<OID>` or `?number=<Number>` | GET → redirect | Permalink to an asset in the UI | [DL utility endpoints](https://docs.digital.ai/agility/docs/developerlibrary/utility-endpoints) |
 | `API/ProjectRoles` | `/API/ProjectRoles` | GET, JSON | Member ↔ project ↔ role queries | DL utility endpoints |
@@ -201,9 +201,12 @@ them (up to 4 each). `GET expressionimage.img/<id>` with the bearer token: `200 
 `Cache-Control: private`; without it `401`. `ExpressionImages` and `ExpressionImages.Name` pair by position (59 of 59
 checked), but the relation order is not id order on 2 of 20 multi-image comments, so tools number them by ascending id.
 The UI shows them as chips under the comment, next to a chip for each mentioned asset. The content endpoint
-  (`attachments.img/<id>`, as in the developer library's utility endpoints page; `attachment.img` appears in SDK
-  examples) and its `Content-Type` behaviour are **unverified**: the read-only tenant's guard allows no such request
-  (P6-19).
+  is `attachment.img/<id>`: *live (2026-12-15, P9-34)*, a `GET` with the bearer token answers `200` with
+  `Content-Type: text/plain` for a text attachment stored as `text/plain`, and no range support (a `Range` header is
+  ignored, the whole body is sent); `attachments.img/<id>` (the developer library's utility endpoints page) answers `404`
+  for the same id. The instance has no `ContentLength` attribute on `Attachment`, so the size is known only from the
+  stream. Selecting `Attachment.Content` in `query.v1` returns the content inline (a 530 KiB text made the response
+  larger than 512 KiB), so the tools never select it.
 - **Wave-1 write shapes (P7-04, 2026-10-29), all *unverified* against a real instance until the sandbox run (P7-07).** The
   tools send `POST rest-1.v1/Data/<Type>[/<id>]` with `Content-Type: application/xml` through the client's single-attempt
   `restWrite`; the document is `<Asset>` with `<Attribute name="X" act="set">value</Attribute>` and

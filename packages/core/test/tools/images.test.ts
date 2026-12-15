@@ -46,7 +46,7 @@ function setup(
       '<img src="https://evil.example/x.png" alt="">' +
       `<img src="data:image/jpeg;base64,${b64(JPEG)}" alt="">` +
       `<img src="${FAKE_BASE_URL}/embedded.img/102?x=1" alt="">` +
-      `<img src="${FAKE_BASE_URL}/attachments.img/5" alt="">`;
+      `<img src="${FAKE_BASE_URL}/attachment.img/5" alt="">`;
   const story = (id: number, number: string, scope: string, text: string) => ({
     _oid: `Story:${id}`,
     AssetType: 'Story',
@@ -440,7 +440,7 @@ describe('image source rules', () => {
     [`${base}/embedded.img/12#x`, 'refused'],
     [`https://user:pw@agility.example.com/I/embedded.img/12`, 'refused'],
     [`${base}/embedded.img/0`, 'refused'],
-    [`${base}/attachments.img/12`, 'refused'],
+    [`${base}/attachment.img/12`, 'refused'],
     [`${base}/downloadblob.img/a-b`, 'refused'],
     ['data:image/svg+xml;base64,PHN2Zz4=', 'refused'],
     ['data:text/html;base64,PGI+', 'refused'],

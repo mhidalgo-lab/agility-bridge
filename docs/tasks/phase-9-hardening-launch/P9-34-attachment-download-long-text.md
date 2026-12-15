@@ -2,7 +2,7 @@
 id: P9-34
 title: Fix attachment downloads and read long work-item text in full
 phase: 9
-status: in-progress
+status: review
 priority: high
 depends_on: []
 adr: ["0015"]
@@ -44,17 +44,26 @@ bodies came back cut. A live check on 2026-12-15 (read-only token, no data recor
   empty headings are dropped.
 
 ## Acceptance criteria
-- [ ] The client requests `attachment.img/<id>` (`packages/core` client test), and `get_attachment` returns a text
+- [x] The client requests `attachment.img/<id>` (`packages/core` client test), and `get_attachment` returns a text
   attachment larger than `maxResponseBytes` but within `attachmentMaxBytes`, in slices (tool test).
-- [ ] An attachment over `attachmentMaxBytes` is still refused, on the stream and on a declared size; type, scope,
+- [x] An attachment over `attachmentMaxBytes` is still refused, on the stream and on a declared size; type, scope,
   budget and audit checks are unchanged (existing negative tests still pass).
-- [ ] `list_attachments` marks rows readable or not, and says nothing about readability when download is off.
-- [ ] `get_work_item` returns a 10,000-character description whole, and cuts a longer-than-20,000 one with
+- [x] `list_attachments` marks rows readable or not, and says nothing about readability when download is off.
+- [x] `get_work_item` returns a 10,000-character description whole, and cuts a longer-than-20,000 one with
   `partial: true` and a note (tool tests); `structuredContent` carries the same shown text.
-- [ ] Tables and empty headings convert as described (`text.ts` tests).
-- [ ] Live: the reported attachment downloads through the server, and a long description comes back whole (checked by
+- [x] Tables and empty headings convert as described (`text.ts` tests).
+- [x] Live: the reported attachment downloads through the server, and a long description comes back whole (checked by
   hand, nothing recorded).
-- [ ] `pnpm lint && pnpm typecheck && pnpm test` are green; generated references refreshed.
+- [x] `pnpm lint && pnpm typecheck && pnpm test` are green; generated references refreshed.
+
+## Notes
+- Live check on 2026-12-15 with the server code, against the reported items (only shapes recorded): the text
+  attachment (about 530 KiB) lists as `readable` and reads in steps of 100,000 characters to its end; a PDF on another
+  item of the same epic lists as `readable: false` with the note; the epic's description (HTML tables) comes back whole,
+  one line per table row, not partial. A report of a cut epic description turned out to be an empty trailing heading
+  stored in Agility, rendered as a bare `##`; the converter now drops it.
+- This answers P6-19's endpoint question (spelling, response type, no `Content-Length` attribute, no range support);
+  P6-19 itself (a sandbox run with synthetic uploads) is left as it is.
 
 ## Security notes
 THREAT_MODEL A8: the download cap is the workspace's `attachmentMaxBytes` (policy maximum 8 MiB) instead of the
