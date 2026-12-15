@@ -2,7 +2,7 @@
 id: P9-33
 title: Close subscriptions/listen streams cleanly at the exchange deadline
 phase: 9
-status: review
+status: done
 priority: medium
 depends_on: []
 lessons: [L-015, L-514]
@@ -38,6 +38,9 @@ failures. A listen stream has no answer to truncate, so it should end without an
 ## Notes
 - Found from the production Worker's Observability issues on 2026-12-15; the deployment was current (0.9.0), so it was
   not a stale deploy.
+- Verified in production on 2026-12-15 after the homelab CI deployed main@c476d51 (22:15 UTC): a listen stream opened
+  at 22:17:42 closed at the deadline at 22:20:42 without a `deadline` exception or warning, and the client reconnected
+  in the same second.
 - The same issue list shows `HTTP 503` on `/oauth/token` about every 30 minutes: the github.com client metadata
   document behind Copilot's OAuth client could not be fetched (`oauth client refused`, reason `unavailable` /
   `http_status`). That is an upstream failure, already answered with `503` and `Retry-After`; no change here.
