@@ -39,7 +39,7 @@ How to use it:
 | [M. Node, Docker and self-hosting](#m-node-docker-and-self-hosting) | L-102 – L-104, L-433, L-445 |
 | [N. Write tools and approvals](#n-write-tools-and-approvals) | L-105 – L-112, L-237, L-383 – L-388, L-390, L-391, L-393 – L-400, L-404 – L-408, L-411, L-412, L-481, L-482 |
 | [O. Caching, quotas and budgets](#o-caching-quotas-and-budgets) | L-113 – L-116, L-327, L-350, L-365, L-413, L-414, L-415, L-416, L-448 – L-452, L-457, L-461, L-462, L-473, L-474, L-475, L-492 |
-| [P. Observability and logging](#p-observability-and-logging) | L-117 – L-120, L-165, L-238, L-240, L-269, L-330, L-453, L-467, L-468, L-469, L-508 |
+| [P. Observability and logging](#p-observability-and-logging) | L-117 – L-120, L-165, L-238, L-240, L-269, L-330, L-453, L-467, L-468, L-469, L-508, L-514 |
 | [Q. Testing, evals and live verification](#q-testing-evals-and-live-verification) | L-121 – L-126, L-159, L-166, L-174, L-178, L-215 – L-217, L-274, L-298, L-299, L-309 – L-312, L-321, L-322, L-329, L-331, L-332, L-334, L-380 – L-382, L-446, L-483, L-484, L-485, L-493, L-505 |
 | [R. CI, release and supply chain](#r-ci-release-and-supply-chain) | L-127 – L-132, L-157, L-497, L-498, L-499 – L-503, L-510 – L-513 |
 | [S. Documentation and configuration](#s-documentation-and-configuration) | L-133 – L-136, L-241, L-402, L-495, L-496 |
@@ -1996,6 +1996,17 @@ an error: the day observability was turned on (2026-11-19), 17 "errors" and 6 op
 `request`, `scheduled jobs`) and every request answered 200. The Worker's sink now picks `console.debug`/`info`/`warn`/`error`
 by level; Node keeps stderr. When a platform files logs by how they were written, check what it does with each method.
 *Applied in:* P9-28, `packages/core/src/logger.ts` (`consoleLevelSink`), `apps/worker/src/boot.ts`.
+
+**L-514 — A stream that is meant to stay open ends cleanly at the deadline; only a cut answer is an error.**
+Workers Observability on the production Worker showed a `deadline` exception about 800 times a day (20,000 by
+2026-12-15). Every one was a `subscriptions/listen` stream: the SDK keeps it open while it honours part of the filter
+(prompts and resources announce list changes), and the 180 s exchange deadline cut it with `controller.error`, which
+Workers reports as an unhandled exception and the logs as a warning, so the client reconnects and the noise hides real
+failures. A listen stream has no answer to truncate: it is now closed without an error, logged at debug and reported
+with its own status. Any other stream still fails at the deadline, so a client never reads a truncated answer as
+complete. The test for that also showed the deadline path ended the exchange (and sent its span) twice, because the read
+pending at the cut settles afterwards; the wrapper now ends once.
+*Applied in:* P9-33, `packages/http-app/src/app.ts` (`withDeadline`).
 
 ## Q. Testing, evals and live verification
 

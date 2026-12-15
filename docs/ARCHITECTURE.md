@@ -205,7 +205,8 @@ TLS trust while it has unrevoked credentials (P2-01).
    the Agility request (bound values, scope predicate, explicit paging) → apply limits → Agility call(s) with timeout,
    retries and budget → verify returned scope → shape output.
 7. **Shape output**: format, caps, truncation notice, untrusted-data envelope, `partial`/`notes`, identity columns.
-   The whole exchange, including a streamed response, is bounded by a 180 s deadline.
+   The whole exchange, including a streamed response, is bounded by a 180 s deadline. A response cut there fails with
+   an error; a `subscriptions/listen` stream is closed cleanly instead and the client reconnects (P9-33, L-514).
 8. **Audit**: one row per tool call, refusal and admin change, written in the background (`waitUntil` on Workers);
    write tools record the intent *before* the mutation and refuse if that fails.
 
