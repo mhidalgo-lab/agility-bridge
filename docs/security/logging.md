@@ -59,6 +59,7 @@ carry `requestId`.
 | error | `access resolution failed` | `requestId`, `error` (class) | [app.ts](../../packages/http-app/src/app.ts) |
 | error | `credential could not be decrypted` | `requestId`, `error` (class) | [app.ts](../../packages/http-app/src/app.ts) |
 | warn | `response stream hit the deadline` | `requestId` | [app.ts](../../packages/http-app/src/app.ts) |
+| debug | `listen stream closed at the deadline` | `requestId` | [app.ts](../../packages/http-app/src/app.ts) |
 | warn | `observer failed` | `kind`, `error` (class) | [app.ts](../../packages/http-app/src/app.ts) |
 | warn | `background work failed` | `error` (class) | [app.ts](../../packages/http-app/src/app.ts) |
 | error | `unhandled error` | `error` (class) | [app.ts](../../packages/http-app/src/app.ts) |

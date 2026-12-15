@@ -307,13 +307,18 @@ function forwardRequest(c: Context): Request {
   return new Request(c.req.url, { method, headers, body: c.req.raw.body, duplex: 'half' } as RequestInit);
 }
 
-/** Ends a streamed body at the deadline. */
-function withDeadline(
+/**
+ * Ends a streamed body at the deadline. A response still being produced is cut with an error (`'error'`): the client
+ * must not read a truncated answer as complete. A `subscriptions/listen` stream has no answer to truncate and is meant to
+ * stay open until someone ends it, so it is closed cleanly (`'close'`) and the client reconnects (P9-33, L-514).
+ */
+export function withDeadline(
   response: Response,
   ms: number,
   onTimeout: () => void,
   /** Called once when the exchange ends, whichever way (finished, cut at the deadline, cancelled, failed). */
   onEnd: () => void = () => {},
+  atDeadline: 'error' | 'close' = 'error',
 ): Response {
   if (response.body === null) {
     onEnd();
@@ -321,34 +326,46 @@ function withDeadline(
   }
   const reader = response.body.getReader();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The read pending at the deadline settles after the cut: without this, the exchange would end (and report) twice.
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    onEnd();
+  };
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       timer = setTimeout(() => {
         onTimeout();
+        ended = true;
         reader.cancel().catch(() => {});
-        controller.error(new Error('deadline'));
+        if (atDeadline === 'close') controller.close();
+        else controller.error(new Error('deadline'));
         onEnd();
       }, ms);
     },
     async pull(controller) {
+      if (ended) return;
       try {
         const { done, value } = await reader.read();
+        if (ended) return;
         if (done) {
           clearTimeout(timer);
           controller.close();
-          onEnd();
+          end();
         } else {
           controller.enqueue(value);
         }
       } catch (error) {
+        if (ended) return;
         clearTimeout(timer);
         controller.error(error);
-        onEnd();
+        end();
       }
     },
     cancel(reason) {
       clearTimeout(timer);
-      onEnd();
+      end();
       return reader.cancel(reason);
     },
   });
@@ -1296,15 +1313,22 @@ export function createHttpApp(options: HttpAppOptions): HttpApp {
     if (timedOut) return finish(response, 'deadline');
     const remaining = Math.max(1, deadlineMs - (services.clock.now() - started));
     let streamCut = false;
+    // A listen stream that reaches the deadline has done its job: it ends without an error, a warning or a 504 span.
+    const listen = mcp.kind === 'listen';
     return finish(
       withDeadline(
         response,
         remaining,
         () => {
+          if (listen) {
+            services.logger.debug('listen stream closed at the deadline', { requestId });
+            return;
+          }
           streamCut = true;
           services.logger.warn('response stream hit the deadline', { requestId });
         },
         () => (streamCut ? sendSpan(504, 'deadline') : sendSpan(response.status, null)),
+        listen ? 'close' : 'error',
       ),
       null,
       true,

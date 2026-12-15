@@ -3,6 +3,7 @@
 // uniform 401, headers on every response, method classification.
 import { describe, expect, it } from 'vitest';
 import { tamperLast } from '../../auth/test/helpers/tamper.ts';
+import { withDeadline } from '../src/app.ts';
 import { classifyMcpMessage } from '../src/index.ts';
 import { ALICE_AGILITY, BOB_AGILITY, connect, type Era, ORIGIN, post, world } from './helpers/world.ts';
 
@@ -290,6 +291,62 @@ describe('method classification (L-015)', () => {
     });
     expect(seen).toEqual(['listen', 'tool_call']);
     expect(w.requests.map((r) => r.mcp?.kind)).toEqual(['listen', 'tool_call']);
+  });
+
+  it('a listen stream that reaches the deadline ends cleanly, without an error, a warning or a 504 (P9-33)', async () => {
+    const w = await world({ deadlineMs: 150 });
+    const res = await post(
+      w,
+      'team-a',
+      w.tokens.alice,
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'subscriptions/listen',
+        params: {
+          // Prompts and resources announce list changes, so the SDK keeps this stream open until it is ended.
+          notifications: { promptsListChanged: true, resourcesListChanged: true },
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      },
+      { 'mcp-method': 'subscriptions/listen', 'mcp-protocol-version': '2026-07-28' },
+    );
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const text = await res.text();
+    expect(text).toContain('notifications/subscriptions/acknowledged');
+    expect(w.logs.some((l) => l.includes('response stream hit the deadline'))).toBe(false);
+    expect(w.logs.some((l) => l.includes('listen stream closed at the deadline'))).toBe(true);
+  });
+
+  it('any other stream still fails at the deadline, so a cut answer is never read as complete', async () => {
+    const endless = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode('event: message\n'));
+          },
+        }),
+      );
+    let ended = 0;
+    const cut = withDeadline(
+      endless(),
+      20,
+      () => {},
+      () => void ended++,
+    );
+    await expect(cut.text()).rejects.toThrow('deadline');
+    const closed = withDeadline(
+      endless(),
+      20,
+      () => {},
+      () => void ended++,
+      'close',
+    );
+    await expect(closed.text()).resolves.toBe('event: message\n');
+    expect(ended).toBe(2);
   });
 
   it('rate-limit hooks turn into 429 with Retry-After, before and after authentication', async () => {
