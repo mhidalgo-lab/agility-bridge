@@ -242,8 +242,8 @@ importers:
         specifier: 6.0.0
         version: 6.0.0
       undici:
-        specifier: 7.30.2
-        version: 7.30.2
+        specifier: 7.30.5
+        version: 7.30.5
       unpdf:
         specifier: 3.1.0
         version: 3.1.0
