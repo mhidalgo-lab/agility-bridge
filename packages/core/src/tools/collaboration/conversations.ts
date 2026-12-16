@@ -161,7 +161,8 @@ export const getConversations: ToolDefinition = defineTool({
       hasMore: page.hasMore,
       cursorFor: (shown) => encodeCursor(binding, { offset: page.next(rowsShown(shown)) }),
       hiddenOutsideScope: page.hidden > 0 || repliesHidden,
-      caps: { maxValueChars: 2_000 },
+      // ADR-0015's per-value maximum: no comment of the latest 2,000 on a real instance was longer (P9-35).
+      caps: { maxValueChars: 4_000 },
       meta: { queries: [compiled.masked] },
       ...(input.format === undefined ? {} : { format: input.format }),
     });
