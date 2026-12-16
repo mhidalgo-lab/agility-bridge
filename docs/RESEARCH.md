@@ -214,6 +214,12 @@ The UI shows them as chips under the comment, next to a chip for each mentioned 
   1 MiB); PDF median 190 KiB, largest 3.7 MiB; `.xlsx` median 24 KiB; PNG median 112 KiB, largest 280 KiB. Large `.docx`
   files are mostly screenshot containers (2 to 10 pictures under `word/media/`, almost no text); large HTML files are
   generated reports of about 800 KB, nearly all script and style, with 1,000 to 10,000 characters of text near the end.
+  *Live (2026-12-16, P9-39, timings and counts only):* downloads from `attachment.img` ran at about 200 KiB/s from a
+  workstation (a 2.5 MiB PDF took 13 s), so the request timeout, not the converter, bounds large files. unpdf 3.1.0
+  converted 10 sampled PDFs (9 KiB to 2.5 MiB, 1 to 25 pages) to 378 to 52,000 characters, all with a text layer; the
+  largest in 366 ms on Node, event loop blocked at most 39 ms. unpdf's serverless PDF.js build has no `new Function`
+  and runs in workerd without `nodejs_compat` (tested in `apps/worker/test/convert-workerd.test.ts`;
+  [unpdf](https://github.com/unjs/unpdf)).
 - **Wave-1 write shapes (P7-04, 2026-10-29), all *unverified* against a real instance until the sandbox run (P7-07).** The
   tools send `POST rest-1.v1/Data/<Type>[/<id>]` with `Content-Type: application/xml` through the client's single-attempt
   `restWrite`; the document is `<Asset>` with `<Attribute name="X" act="set">value</Attribute>` and

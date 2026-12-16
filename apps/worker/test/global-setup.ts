@@ -18,4 +18,6 @@ export default function setup(): void {
   build(['--outdir', 'dist/oauth-test', 'test/fixtures/oauth-entry.ts']);
   // The Durable Object limiter's probe Worker and its misbehaving object classes (P3-12).
   build(['--outdir', 'dist/shared-limiter-test', 'test/fixtures/shared-limiter-entry.ts']);
+  // The attachment converters in workerd (P9-38, P9-39).
+  build(['--outdir', 'dist/convert-test', 'test/fixtures/convert-entry.ts']);
 }

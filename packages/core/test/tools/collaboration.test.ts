@@ -17,6 +17,7 @@ import {
 } from '../../src/index.ts';
 import { getAttachment, listAttachments } from '../../src/tools/collaboration/attachments.ts';
 import { getConversations } from '../../src/tools/collaboration/conversations.ts';
+import { makePdf } from '../convert/pdf-fixture.ts';
 import { docx, docxWithMedia, makeZip, PNG, para, picture } from '../convert/zip-fixture.ts';
 import snapshotJson from '../fixtures/agility/meta-snapshot.json' with { type: 'json' };
 import {
@@ -708,6 +709,40 @@ describe('get_attachment: the download', () => {
       image: 1,
     });
     expect(text(notWord)).toContain('only used with Word attachments');
+  });
+
+  it('returns the text layer of a PDF attachment, and says when there is none (P9-39)', async () => {
+    const { on } = setup({
+      hostileType: 'application/pdf',
+      content: () => ({
+        body: makePdf(['Scope\nIn scope: login', 'Out of scope']),
+        headers: { 'content-type': 'application/pdf' },
+      }),
+    });
+    const r = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(text(r)).toContain('## Page 2\n\nOut of scope');
+    expect(text(r)).toContain('extracted from a PDF');
+    expect(text(r)).toContain('Only the text layer is read');
+    expect(s(r)['attachment']).toMatchObject({ contentType: 'application/pdf', convertedFrom: 'pdf' });
+    const list = await call(listAttachments, on(), { asset: 'B-01001' });
+    expect(s(list).items.find((i) => i['oid'] === 'Attachment:2')?.['readable']).toBe(true);
+    const scanned = setup({
+      hostileType: 'application/pdf',
+      content: () => ({ body: makePdf(['']), headers: { 'content-type': 'application/pdf' } }),
+    });
+    const empty = await call(getAttachment, scanned.on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(text(empty)).toContain('The PDF has no text layer');
+    const locked = setup({
+      hostileType: 'application/pdf',
+      content: () => ({
+        body: makePdf(['x'], { encrypted: true }),
+        headers: { 'content-type': 'application/pdf' },
+      }),
+    });
+    const refused = await call(getAttachment, locked.on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(code(refused)).toBe('AB_INPUT_INVALID');
+    expect(text(refused)).toContain('The document could not be read: the PDF is password-protected.');
   });
 
   it('returns an Excel attachment as CSV per sheet with a note on stored values (P9-38)', async () => {

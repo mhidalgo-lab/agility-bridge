@@ -251,6 +251,10 @@ storage, no audit table (write outcomes are logged to stderr) and no HTTP layer.
   `Content-Length` is refused before reading) and the stream is cancelled at the cap; error bodies are read up to
   64 KiB. JSON is parsed natively; XML (`rest-1.v1` write answers) by saxes with document types refused, so no entity
   is ever declared or expanded (no `DOMParser` on Workers).
+- **Attachment converters** (`packages/core/src/convert`, ADR-0020): HTML through the rich-text converter; Word and
+  Excel through a bounded ZIP reader (`DecompressionStream`) and an XML tokenizer, no dependency; PDF text through
+  unpdf (a serverless PDF.js build, eval off, pages and time capped). Text only; tested in workerd too
+  (`apps/worker/test/convert-workerd.test.ts`).
 - **TLS**: verification always on. On Node, `AB_CA_FILE` adds a private CA bundle to the public roots through an undici
   dispatcher (`apps/cli/src/agility-fetch.ts`, ADR-0014). A Worker gets HTTP 526 for an untrusted certificate and local
   workerd an opaque `internal error`; both, and Node's certificate error codes, map to `AB_AGILITY_TLS` (L-160).
