@@ -11,7 +11,7 @@ import { resolveAsset, runPage, runQuery } from '../../identity/resolve.ts';
 import { oidsOf } from '../../identity/scope.ts';
 import { metadataFor } from '../../metadata/service.ts';
 import { MAX_TEXT_BLOCK_CHARS, shapeList, shapeOutput, untrusted } from '../../output/result.ts';
-import { utcIso } from '../../output/text.ts';
+import { htmlToText, utcIso } from '../../output/text.ts';
 import { compileQuery } from '../../query/compiler.ts';
 import { checkCursorShape, cursorBinding, decodeCursor, encodeCursor } from '../../query/cursor.ts';
 import { invalid } from '../../query/limits.ts';
@@ -222,13 +222,26 @@ function isLowSurrogate(s: string, i: number): boolean {
  * How get_attachment reads one stored type, or undefined when it does not: text within the attachment cap (P6-04), or
  * an image returned as an image block within the image cap when the workspace also allows image download (P9-36).
  */
-type Reader =
-  | { readonly kind: 'text'; readonly types: readonly string[]; readonly maxBytes: number }
-  | { readonly kind: 'image'; readonly types: readonly string[]; readonly maxBytes: number };
+type Reader = {
+  readonly kind: 'text' | 'html' | 'image';
+  readonly types: readonly string[];
+  readonly maxBytes: number;
+};
+
+/** HTML attachments: converted to text like rich text, never returned or rendered as HTML (P9-37). */
+const HTML_TYPES: readonly string[] = Object.freeze(['text/html', 'application/xhtml+xml']);
+/**
+ * Below this many characters of text, and under 1/50 of the page, a page with scripts is said to build its content
+ * with JavaScript (real cases: a few dozen characters of text in pages of 800 KB, nearly all script and style).
+ */
+const SCRIPTED_PAGE_CHARS = 200;
 
 function readerFor(ctx: ToolContext, type: string, allowed: readonly string[]): Reader | undefined {
   if (type !== '' && allowed.includes(type)) {
     return { kind: 'text', types: allowed, maxBytes: ctx.limits.attachmentMaxBytes };
+  }
+  if (HTML_TYPES.includes(type)) {
+    return { kind: 'html', types: HTML_TYPES, maxBytes: ctx.limits.attachmentMaxBytes };
   }
   if (ctx.limits.imageDownload && IMAGE_TYPES.includes(type)) {
     return { kind: 'image', types: IMAGE_TYPES, maxBytes: imageByteCap(ctx) };
@@ -392,8 +405,8 @@ export const getAttachment: ToolDefinition = defineTool({
         meta: { ...output.meta, 'agility-bridge/download': download },
       };
     }
-    const content = decodeText(bytes);
-    if (content === null) {
+    const raw = decodeText(bytes);
+    if (raw === null) {
       fail(
         refuse(
           'The attachment is not valid UTF-8 text.',
@@ -401,6 +414,16 @@ export const getAttachment: ToolDefinition = defineTool({
         ),
       );
     }
+    // HTML is converted to text with the rich-text converter (scripts, styles and attributes dropped), read whole; each
+    // step converts it again, so offsets count the same text every time (P9-37).
+    const html = reader.kind === 'html';
+    const content = html ? htmlToText(raw, raw.length) : raw;
+    const htmlNotes =
+      html && content.length < SCRIPTED_PAGE_CHARS && content.length * 50 < raw.length && /<script/i.test(raw)
+        ? [
+            'This page has little or no text outside its scripts and styles: it is probably an app or report that builds its content with JavaScript, which is never run here. Open it in Agility.',
+          ]
+        : [];
     // Audited: HTTP writes an audit row from this meta; stdio logs it (stderr, structured).
     const download = { asset, attachment: oid, bytes: bytes.byteLength, contentType };
     ctx.logger.info('attachment downloaded', download);
@@ -429,14 +452,16 @@ export const getAttachment: ToolDefinition = defineTool({
       summary: [
         'Attachment ',
         untrusted(name ?? oid),
-        ` of ${asset}: ${total} characters, ${bytes.byteLength} bytes, ${contentType}${start > 0 || nextOffset !== undefined ? `; characters ${start} to ${end}` : ''}.`,
+        ` of ${asset}: ${total} characters${html ? ' of text converted from HTML' : ''}, ${bytes.byteLength} bytes, ${contentType}${start > 0 || nextOffset !== undefined ? `; characters ${start} to ${end}` : ''}.`,
       ],
-      notes:
-        nextOffset === undefined
+      notes: [
+        ...htmlNotes,
+        ...(nextOffset === undefined
           ? []
           : [
               `The text continues: read on with offset_characters ${nextOffset} (each step downloads the attachment again), or ask for more at once with max_characters (at most 100000).`,
-            ],
+            ]),
+      ],
       texts: [{ source: 'attachment content', text: slice, maxChars: MAX_TEXT_BLOCK_CHARS }],
       structured: {
         asset: { oid: target.oid, ...(target.number === undefined ? {} : { number: target.number }) },
@@ -446,6 +471,7 @@ export const getAttachment: ToolDefinition = defineTool({
           contentType,
           bytes: bytes.byteLength,
           characters: total,
+          ...(html ? { convertedFrom: 'html' } : {}),
         },
       },
       meta: { queries: [compiled.masked] },

@@ -343,7 +343,7 @@ describe('list_attachments', () => {
       'Attachment:1': true,
       'Attachment:2': false,
       'Attachment:3': true,
-      'Attachment:5': false,
+      'Attachment:5': true,
     });
     expect(text(r)).toContain('cannot be read through this server');
     const off = await call(listAttachments, ctx(), { asset: 'B-01001' });
@@ -504,7 +504,7 @@ describe('get_attachment: the download', () => {
 
   it('refuses a disallowed type on the metadata without requesting content', async () => {
     const { on, contentRequests } = setup();
-    for (const attachment of ['Attachment:2', 'Attachment:5']) {
+    for (const attachment of ['Attachment:2']) {
       const r = await call(getAttachment, on(), { asset: 'B-01001', attachment });
       expect(code(r), attachment).toBe('AB_INPUT_INVALID');
     }
@@ -628,14 +628,56 @@ describe('get_attachment: the download', () => {
   });
 
   it('never returns an active type, even when the deployment lists it', async () => {
-    const { on, contentRequests } = setup();
+    const { on, contentRequests } = setup({ hostileType: 'image/svg+xml' });
     const r = await call(
       getAttachment,
-      on({}, { attachmentTypes: ['text/plain', 'text/html', 'image/svg+xml'] }),
-      { asset: 'B-01001', attachment: 'Attachment:5' },
+      on({}, { attachmentTypes: ['text/plain', 'text/html', 'image/svg+xml'], imageDownload: true }),
+      { asset: 'B-01001', attachment: 'Attachment:2' },
     );
     expect(code(r)).toBe('AB_INPUT_INVALID');
     expect(contentRequests()).toBe(0);
+  });
+
+  it('returns an HTML attachment as text converted like rich text, never as HTML (P9-37)', async () => {
+    const page =
+      '<html><head><style>p{color:red}</style><script>steal()</script></head><body>' +
+      '<h1>Report</h1><p onclick="x()">Line <b>one</b></p><table><tr><td>a</td><td>b</td></tr></table></body></html>';
+    const { on } = setup({ content: () => ({ body: page, headers: { 'content-type': 'text/html' } }) });
+    const r = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:5' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(text(r)).toContain('# Report');
+    expect(text(r)).toContain('Line **one**');
+    expect(text(r)).toContain('| a | b |');
+    expect(text(r)).toContain('converted from HTML');
+    for (const bad of ['steal()', 'onclick', '<p', 'color:red']) expect(text(r)).not.toContain(bad);
+    expect(s(r)['attachment']).toMatchObject({ contentType: 'text/html', convertedFrom: 'html' });
+    expect(text(r)).not.toContain('builds its content with JavaScript');
+    const list = await call(listAttachments, on(), { asset: 'B-01001' });
+    expect(s(list).items.find((i) => i['oid'] === 'Attachment:5')?.['readable']).toBe(true);
+  });
+
+  it('says when an HTML attachment builds its content with scripts, and reads a long page whole (P9-37)', async () => {
+    const app = `<html><head><script>${'x'.repeat(100_000)}</script></head><body><div id="app"></div></body></html>`;
+    const long = `<html><body><style>${'s'.repeat(70_000)}</style><p>${'word '.repeat(10_000)}END</p></body></html>`;
+    const { on } = setup({
+      content: (id) => ({ body: id === '5' ? app : long, headers: { 'content-type': 'text/html' } }),
+    });
+    const r = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:5' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(text(r)).toContain('builds its content with JavaScript, which is never run here');
+    expect(s(r)['attachment']).toMatchObject({ characters: 0 });
+    // Past the rich-text input cap (64K characters): read whole, the last word is there in the last step.
+    const ctx = on({}, { attachmentTypes: ['text/plain'] });
+    const second = setup({
+      content: () => ({ body: long, headers: { 'content-type': 'text/html' } }),
+    });
+    const all = await call(getAttachment, second.on(), {
+      asset: 'B-01001',
+      attachment: 'Attachment:5',
+      max_characters: 100_000,
+    });
+    expect(text(all)).toContain('END');
+    expect(ctx.limits.attachmentTypes).toEqual(['text/plain']);
   });
 
   it('honours the deployment list: csv is refused when only plain text is allowed', async () => {
