@@ -55,7 +55,7 @@ describe('htmlToText', () => {
     const html =
       '<h2>Summary</h2><table><tbody>' +
       '<tr><td><p><strong>Type</strong></p></td><td><p>First line</p><p>second<br>third</p></td></tr>' +
-      '<tr><th>Pipe</th><td>a | b</td></tr>' +
+      '<tr><th>Pipe</th><td>a | b \\</td></tr>' +
       '<tr><td><ul><li>one</li><li>two</li></ul></td><td><h3>Not a heading</h3></td></tr>' +
       '</tbody></table><p>After</p><h2><br></h2>';
     expect(htmlToText(html)).toBe(
@@ -63,7 +63,7 @@ describe('htmlToText', () => {
         '## Summary',
         '',
         '| **Type** | First line second third |',
-        '| Pipe | a \\| b |',
+        '| Pipe | a \\| b \\\\ |',
         '| - one - two | Not a heading |',
         '',
         'After',

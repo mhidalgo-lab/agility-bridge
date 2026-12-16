@@ -220,7 +220,7 @@ function convert(input: string): { text: string; images: string[] } {
   const text = (raw: string) => {
     const decoded = decodeEntities(raw);
     const flat = pre > 0 ? decoded : decoded.replace(/\s+/g, ' ');
-    out.push(cell > 0 ? flat.replace(/\s+/g, ' ').replace(/\|/g, '\\|') : flat);
+    out.push(cell > 0 ? flat.replace(/\s+/g, ' ').replace(/[\\|]/g, '\\$&') : flat);
   };
   let i = 0;
   while (i < html.length) {
