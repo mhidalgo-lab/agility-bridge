@@ -144,7 +144,8 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   memberEmails: false,
   attachmentDownload: false,
   reports: false,
-  attachmentMaxBytes: 1_048_576,
+  // 8 MiB, the policy maximum (P9-38): Word files and PDFs are often 1 to 4 MiB; what is returned stays a bounded slice.
+  attachmentMaxBytes: 8_388_608,
   attachmentTypes: DEFAULT_ATTACHMENT_TYPES,
   imageDownload: false,
   imageMaxBytes: DEFAULT_IMAGE_MAX_BYTES,

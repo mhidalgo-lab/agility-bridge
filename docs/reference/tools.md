@@ -400,6 +400,7 @@ Annotations: read-only true, destructive false, idempotent true, open world true
 | `attachment` | string | yes |  | Attachment id (Attachment:1234) from list_attachments. |
 | `max_characters` | integer (≥ 1, ≤ 100000) |  |  | Most characters of text to return in this step; nextOffset says where the rest starts. |
 | `offset_characters` | integer (≥ 0) |  |  | Character to start at: pass nextOffset from the previous step. Each step is a download. |
+| `image` | integer (≥ 1, ≤ 200) |  |  | Word files only: the picture to return, [image N] in its text (needs image download). |
 
 `structuredContent`: `attachment`, `truncated`, `nextOffset` (open: more fields may be added).
 

@@ -42,11 +42,11 @@ describe('environment mode', () => {
     expect(String(c.kind === 'configured' ? c.token : '')).toBe('[REDACTED]');
   });
 
-  it('keeps the attachment download off by default, with the text types and a 1 MiB cap (D-08)', () => {
+  it('keeps the attachment download off by default, with the text types and an 8 MiB cap (D-08, P9-38)', () => {
     const c = loadConfig({ AB_AGILITY_URL: URL, AB_AGILITY_TOKEN: 'x' });
     expect(c).toMatchObject({
       attachmentDownload: false,
-      attachmentMaxBytes: 1_048_576,
+      attachmentMaxBytes: 8_388_608,
       attachmentTypes: ['text/plain', 'text/markdown', 'text/csv', 'application/json'],
     });
   });

@@ -2,6 +2,7 @@
 // P6-04 collaboration tools: conversations, attachment metadata and links, and the opt-in text download (D-08,
 // THREAT_MODEL A1, A8) on a synthetic world with an attachment endpoint the fake serves through `override`.
 import { describe, expect, it } from 'vitest';
+import { DOCX_TYPE, XLSX_TYPE } from '../../src/convert/office.ts';
 import {
   auditFacts,
   buildMcpServer,
@@ -16,6 +17,7 @@ import {
 } from '../../src/index.ts';
 import { getAttachment, listAttachments } from '../../src/tools/collaboration/attachments.ts';
 import { getConversations } from '../../src/tools/collaboration/conversations.ts';
+import { docx, docxWithMedia, makeZip, PNG, para, picture } from '../convert/zip-fixture.ts';
 import snapshotJson from '../fixtures/agility/meta-snapshot.json' with { type: 'json' };
 import {
   FakeAgility,
@@ -638,6 +640,102 @@ describe('get_attachment: the download', () => {
     expect(contentRequests()).toBe(0);
   });
 
+  it('returns the text of a Word attachment, and refuses one that cannot be read (P9-38)', async () => {
+    const good = await docx(para('Spec', '<w:pStyle w:val="Heading1"/>') + para('Body text'));
+    const { on, served } = setup({
+      hostileType: DOCX_TYPE,
+      content: (id) => ({
+        body: id === '2' ? good : 'x',
+        headers: { 'content-type': id === '2' ? DOCX_TYPE : 'text/plain' },
+      }),
+    });
+    const r = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(text(r)).toContain('# Spec\n\nBody text');
+    expect(text(r)).toContain('extracted from a Word document');
+    expect(s(r)['attachment']).toMatchObject({ contentType: DOCX_TYPE, convertedFrom: 'docx' });
+    expect(served).toEqual(['2']);
+    const list = await call(listAttachments, on(), { asset: 'B-01001' });
+    expect(s(list).items.find((i) => i['oid'] === 'Attachment:2')?.['readable']).toBe(true);
+    const bad = setup({
+      hostileType: DOCX_TYPE,
+      content: () => ({ body: 'not a zip <b>', headers: { 'content-type': DOCX_TYPE } }),
+    });
+    const refused = await call(getAttachment, bad.on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(code(refused)).toBe('AB_INPUT_INVALID');
+    expect(text(refused)).toContain('The document could not be read: the file is not an Office document');
+    expect(text(refused)).not.toContain('<b>');
+  });
+
+  it('returns a picture of a Word attachment by its number, only with image download (P9-38)', async () => {
+    const doc = await docxWithMedia(
+      para('Steps') + picture('rId1') + picture('rId2'),
+      { rId1: 'media/image1.png', rId2: 'media/image2.svg' },
+      { 'word/media/image1.png': PNG, 'word/media/image2.svg': new TextEncoder().encode('<svg/>') },
+    );
+    const { on, contentRequests } = setup({
+      hostileType: DOCX_TYPE,
+      content: () => ({ body: doc, headers: { 'content-type': DOCX_TYPE } }),
+    });
+    const textRead = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(text(textRead)).toContain('Steps\n\n[image 1]\n\n[image 2]');
+    const off = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2', image: 1 });
+    expect(code(off)).toBe('AB_INPUT_INVALID');
+    expect(text(off)).toContain('only when the workspace also allows image download');
+    expect(contentRequests()).toBe(1);
+    const ctx = on({}, { imageDownload: true });
+    const r = await call(getAttachment, ctx, { asset: 'B-01001', attachment: 'Attachment:2', image: 1 });
+    expect(r['isError'], text(r)).toBeUndefined();
+    const blocks = r['content'] as Array<{ type: string; data?: string; mimeType?: string }>;
+    expect(blocks.find((b) => b.type === 'image')).toEqual({
+      type: 'image',
+      data: btoa(String.fromCharCode(...PNG)),
+      mimeType: 'image/png',
+    });
+    expect(s(r)['image']).toMatchObject({ index: 1, contentType: 'image/png', bytes: PNG.length });
+    const svg = await call(getAttachment, ctx, { asset: 'B-01001', attachment: 'Attachment:2', image: 2 });
+    expect(code(svg)).toBe('AB_INPUT_INVALID');
+    expect((svg['content'] as Array<{ type: string }>).some((b) => b.type === 'image')).toBe(false);
+    const missing = await call(getAttachment, ctx, {
+      asset: 'B-01001',
+      attachment: 'Attachment:2',
+      image: 9,
+    });
+    expect(text(missing)).toContain('the document has 2 pictures');
+    const notWord = await call(getAttachment, ctx, {
+      asset: 'B-01001',
+      attachment: 'Attachment:1',
+      image: 1,
+    });
+    expect(text(notWord)).toContain('only used with Word attachments');
+  });
+
+  it('returns an Excel attachment as CSV per sheet with a note on stored values (P9-38)', async () => {
+    const book = await makeZip([
+      {
+        name: 'xl/workbook.xml',
+        data: '<workbook><sheets><sheet name="S" r:id="rId1"/></sheets></workbook>',
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        data: '<Relationships><Relationship Id="rId1" Target="worksheets/s.xml"/></Relationships>',
+      },
+      {
+        name: 'xl/worksheets/s.xml',
+        data: '<worksheet><sheetData><row><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="B1"><v>1</v></c></row></sheetData></worksheet>',
+      },
+    ]);
+    const { on } = setup({
+      hostileType: XLSX_TYPE,
+      content: () => ({ body: book, headers: { 'content-type': XLSX_TYPE } }),
+    });
+    const r = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(text(r)).toContain('## Sheet: S\n\na,1');
+    expect(text(r)).toContain('dates as serial numbers');
+    expect(s(r)['attachment']).toMatchObject({ convertedFrom: 'xlsx' });
+  });
+
   it('returns an HTML attachment as text converted like rich text, never as HTML (P9-37)', async () => {
     const page =
       '<html><head><style>p{color:red}</style><script>steal()</script></head><body>' +
@@ -648,7 +746,7 @@ describe('get_attachment: the download', () => {
     expect(text(r)).toContain('# Report');
     expect(text(r)).toContain('Line **one**');
     expect(text(r)).toContain('| a | b |');
-    expect(text(r)).toContain('converted from HTML');
+    expect(text(r)).toContain('extracted from HTML');
     for (const bad of ['steal()', 'onclick', '<p', 'color:red']) expect(text(r)).not.toContain(bad);
     expect(s(r)['attachment']).toMatchObject({ contentType: 'text/html', convertedFrom: 'html' });
     expect(text(r)).not.toContain('builds its content with JavaScript');

@@ -124,7 +124,9 @@ the grant keeps it on (a grant can only turn it off, and only lower `attachmentM
 `AB_ATTACHMENT_MAX_BYTES`, `AB_ATTACHMENT_TYPES`). Checks, in order: the asset is in scope (resolver, project predicate,
 row recheck); the attachment row is the one asked for and belongs to that asset; its stored content type is on the
 allowlist (default `text/plain`, `text/markdown`, `text/csv`, `application/json`; HTML, SVG, XML and JavaScript never as such, but an HTML attachment is converted to text with the
-rich-text converter, read whole, with a note when the page builds its content with scripts: P9-37);
+rich-text converter, read whole, with a note when the page builds its content with scripts: P9-37; Word and Excel files
+are read as text, Word with `[image N]` markers whose pictures `image: N` returns when image download is on, Excel as
+CSV per sheet: P9-38, [ADR-0020](../adr/0020-attachment-formats-converted-to-text.md));
 then one content request (`attachment.img/<id>`) whose response type is checked again and whose body is cut at the
 size cap on the stream; the text must be valid UTF-8 without NUL. The size cap is `attachmentMaxBytes`, not the response
 cap: each call returns a slice of at most 100,000 characters, so a text larger than one response is read in steps

@@ -207,6 +207,13 @@ The UI shows them as chips under the comment, next to a chip for each mentioned 
   for the same id. The instance has no `ContentLength` attribute on `Attachment`, so the size is known only from the
   stream. Selecting `Attachment.Content` in `query.v1` returns the content inline (a 530 KiB text made the response
   larger than 512 KiB), so the tools never select it.
+  *Live (2026-12-16, P9-36 … P9-38, counts and headers only):* `attachment.img` answers with the stored type for
+  `image/png`, `image/jpeg`, `.docx`, `.xlsx`, `application/pdf` and `application/vnd.ms-excel`. Of the latest 5,000
+  attachments: images 50%, `.docx` 25%, `text/html` 8%, ZIP 4%, PDF 4%, `application/octet-stream` 3%, video 2%,
+  Excel 2%, the four plain text types 2%. Sizes of 30 samples each: `.docx` median about 1 MiB, largest 3.7 MiB (13 over
+  1 MiB); PDF median 190 KiB, largest 3.7 MiB; `.xlsx` median 24 KiB; PNG median 112 KiB, largest 280 KiB. Large `.docx`
+  files are mostly screenshot containers (2 to 10 pictures under `word/media/`, almost no text); large HTML files are
+  generated reports of about 800 KB, nearly all script and style, with 1,000 to 10,000 characters of text near the end.
 - **Wave-1 write shapes (P7-04, 2026-10-29), all *unverified* against a real instance until the sandbox run (P7-07).** The
   tools send `POST rest-1.v1/Data/<Type>[/<id>]` with `Content-Type: application/xml` through the client's single-attempt
   `restWrite`; the document is `<Asset>` with `<Attribute name="X" act="set">value</Attribute>` and
