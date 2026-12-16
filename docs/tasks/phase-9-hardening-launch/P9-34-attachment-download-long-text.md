@@ -2,7 +2,7 @@
 id: P9-34
 title: Fix attachment downloads and read long work-item text in full
 phase: 9
-status: review
+status: done
 priority: high
 depends_on: []
 adr: ["0015"]
@@ -62,6 +62,8 @@ bodies came back cut. A live check on 2026-12-15 (read-only token, no data recor
   item of the same epic lists as `readable: false` with the note; the epic's description (HTML tables) comes back whole,
   one line per table row, not partial. A report of a cut epic description turned out to be an empty trailing heading
   stored in Agility, rendered as a bare `##`; the converter now drops it.
+- Verified in production on 2026-12-16 after the homelab CI deployed main@2f37659 (14:12 UTC): through the production
+  server the reported text attachment reads to its last character, and a PDF lists as `readable: false` with the note.
 - This answers P6-19's endpoint question (spelling, response type, no `Content-Length` attribute, no range support);
   P6-19 itself (a sandbox run with synthetic uploads) is left as it is.
 

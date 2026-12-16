@@ -434,5 +434,5 @@ Status lives in each task file.
 | P9-31 | [Publish to the MCP Registry from the release workflow (GitHub OIDC)](tasks/phase-9-hardening-launch/P9-31-registry-publish-oidc.md) | medium | — | review |
 | P9-32 | [README badges for the M8ven and mcprush listings](tasks/phase-9-hardening-launch/P9-32-listing-badges.md) | low | — | review |
 | P9-33 | [Close subscriptions/listen streams cleanly at the exchange deadline](tasks/phase-9-hardening-launch/P9-33-listen-stream-deadline.md) | medium | — | done |
-| P9-34 | [Fix attachment downloads and read long work-item text in full](tasks/phase-9-hardening-launch/P9-34-attachment-download-long-text.md) | high | — | review |
+| P9-34 | [Fix attachment downloads and read long work-item text in full](tasks/phase-9-hardening-launch/P9-34-attachment-download-long-text.md) | high | — | done |
 <!-- tasks:end -->
