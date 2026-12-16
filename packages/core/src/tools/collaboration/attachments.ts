@@ -81,7 +81,7 @@ export const listAttachments: ToolDefinition = defineTool({
   name: LIST_NAME,
   title: 'List attachments and links of an asset',
   description:
-    'List the attachments (files) of one asset in scope (name, file name, type, size, author, date) and, on the first page, its external links as text. Metadata only: no attachment content is fetched. Paged: pass nextCursor back as cursor. Cold call: up to 12 Agility requests.',
+    'List the attachments (files) of one asset in scope (name, file name, type, size, author, date, readable or not) and, on the first page, its external links as text. Metadata only: no content is fetched. Paged: pass nextCursor back as cursor. Cold call: up to 12 Agility requests.',
   kind: 'read',
   group: 'collaboration',
   // Capped at run time: resolving the asset, metadata for Attachment and Link (cold cache), the page, the links.
@@ -115,7 +115,18 @@ export const listAttachments: ToolDefinition = defineTool({
       ...(input.limit === undefined ? {} : { limit: input.limit }),
     });
     const page = await runPage(ctx, compiled);
-    const items = page.rows.map(attachmentItem);
+    // Whether get_attachment can read each one (type allowlist), said up front so a refused type costs no second call.
+    // Only when download is on; the declared size is checked too where the instance has one (P9-34).
+    const allowed = ctx.limits.attachmentDownload ? allowedAttachmentTypes(ctx) : undefined;
+    const items = page.rows.map((r) => {
+      const item = attachmentItem(r);
+      if (allowed === undefined) return item;
+      const type = typeof item['contentType'] === 'string' ? item['contentType'] : '';
+      const bytes = typeof item['bytes'] === 'number' ? item['bytes'] : undefined;
+      const readable =
+        allowed.includes(type) && (bytes === undefined || bytes <= ctx.limits.attachmentMaxBytes);
+      return { ...item, readable };
+    });
     const notes: string[] = [];
     const queries = [compiled.masked];
     // External links: text only, never fetched; the first page carries them (a later page would repeat them).
@@ -149,14 +160,29 @@ export const listAttachments: ToolDefinition = defineTool({
       }
     }
     if (items.length === 0 && input.cursor === undefined) notes.push('No attachments on this asset.');
-    if (ctx.limits.attachmentDownload)
-      notes.push('Text attachments within the size and type limits can be read with get_attachment.');
+    if (allowed !== undefined) {
+      notes.push(
+        items.some((i) => i['readable'] === false)
+          ? `Attachments marked readable can be read with get_attachment; the others (type not in ${allowed.join(', ') || 'none'}, or too large) cannot be read through this server: open them in Agility.`
+          : 'Text attachments within the size and type limits can be read with get_attachment.',
+      );
+    }
     return shapeList(ctx, {
       summary: `${items.length} attachment${items.length === 1 ? '' : 's'} on ${target.number ?? target.oid}${links === undefined ? '' : `, ${links.length} link${links.length === 1 ? '' : 's'}`}${dateField === undefined ? '' : ', newest first'}.`,
       notes,
       source: 'attachments',
       rows: items,
-      columns: ['oid', 'name', 'filename', 'contentType', 'bytes', 'author', 'createdAt', 'description'],
+      columns: [
+        'oid',
+        'name',
+        'filename',
+        'contentType',
+        'bytes',
+        ...(allowed === undefined ? [] : ['readable']),
+        'author',
+        'createdAt',
+        'description',
+      ],
       hasMore: page.hasMore,
       cursorFor: (shown) => encodeCursor(binding, { offset: page.next(shown) }),
       hiddenOutsideScope: page.hidden > 0,
@@ -238,7 +264,9 @@ export const getAttachment: ToolDefinition = defineTool({
     if (id === undefined) throw invalid('Not an attachment id.', 'Use an id from list_attachments.');
     const oid = `Attachment:${id}`;
     const allowed = allowedAttachmentTypes(ctx);
-    const maxBytes = Math.min(ctx.limits.attachmentMaxBytes, ctx.limits.maxResponseBytes);
+    // The workspace's attachment cap, not the response cap: what is returned is a slice of at most MAX_TEXT_BLOCK_CHARS
+    // characters, so a text larger than one response is still read in steps (P9-34).
+    const maxBytes = ctx.limits.attachmentMaxBytes;
     // 1. Scope through the parent asset, before any content request: the asset must be in scope and the attachment
     //    must belong to it; the compiler adds the project predicate and every row is rechecked.
     const target = await resolveAsset(ctx, input.asset);

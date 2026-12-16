@@ -373,7 +373,7 @@ Annotations: read-only true, destructive false, idempotent true, open world true
 
 **List attachments and links of an asset** · group `collaboration` · read · cost 12 Agility requests at most
 
-List the attachments (files) of one asset in scope (name, file name, type, size, author, date) and, on the first page, its external links as text. Metadata only: no attachment content is fetched. Paged: pass nextCursor back as cursor. Cold call: up to 12 Agility requests.
+List the attachments (files) of one asset in scope (name, file name, type, size, author, date, readable or not) and, on the first page, its external links as text. Metadata only: no content is fetched. Paged: pass nextCursor back as cursor. Cold call: up to 12 Agility requests.
 
 Annotations: read-only true, destructive false, idempotent true, open world true.
 

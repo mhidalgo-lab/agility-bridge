@@ -212,12 +212,15 @@ function convert(input: string): { text: string; images: string[] } {
   const lists: List[] = [];
   const links: Array<{ href?: string; at: number }> = [];
   let pre = 0;
+  // Open table cells: inside one, block and line breaks become spaces so a row stays on one `| a | b |` line (P9-34).
+  let cell = 0;
   // The next `>` at or after the current `<`, found once and reused, so a page of `<` without `>` stays linear.
   let gt = -1;
-  const block = () => out.push('\n\n');
+  const block = () => out.push(cell > 0 ? ' ' : '\n\n');
   const text = (raw: string) => {
     const decoded = decodeEntities(raw);
-    out.push(pre > 0 ? decoded : decoded.replace(/\s+/g, ' '));
+    const flat = pre > 0 ? decoded : decoded.replace(/\s+/g, ' ');
+    out.push(cell > 0 ? flat.replace(/\s+/g, ' ').replace(/[\\|]/g, '\\$&') : flat);
   };
   let i = 0;
   while (i < html.length) {
@@ -265,10 +268,10 @@ function convert(input: string): { text: string; images: string[] } {
     }
     switch (name) {
       case 'br':
-        out.push('\n');
+        out.push(cell > 0 ? ' ' : '\n');
         break;
       case 'hr':
-        out.push('\n\n---\n\n');
+        out.push(cell > 0 ? ' ' : '\n\n---\n\n');
         break;
       case 'h1':
       case 'h2':
@@ -277,7 +280,7 @@ function convert(input: string): { text: string; images: string[] } {
       case 'h5':
       case 'h6':
         block();
-        if (!closing) out.push(`${'#'.repeat(Number(name[1]))} `);
+        if (!closing && cell === 0) out.push(`${'#'.repeat(Number(name[1]))} `);
         break;
       case 'ul':
       case 'ol':
@@ -290,16 +293,24 @@ function convert(input: string): { text: string; images: string[] } {
         if (closing) break;
         const list = lists.at(-1);
         const indent = '  '.repeat(Math.min(MAX_LIST_INDENT, Math.max(0, lists.length - 1)));
-        if (list === undefined) out.push(`\n- `);
+        if (cell > 0) out.push(' - ');
+        else if (list === undefined) out.push(`\n- `);
         else out.push(`\n${indent}${list.ordered ? `${++list.n}.` : '-'} `);
         break;
       }
       case 'tr':
-        if (closing) out.push('\n');
+        // A row inside a cell (a nested table) stays inline.
+        if (cell > 0) out.push(' ');
+        else if (!closing) out.push('\n| ');
         break;
       case 'td':
       case 'th':
-        if (closing) out.push(' | ');
+        if (closing) {
+          cell = Math.max(0, cell - 1);
+          out.push(' | ');
+        } else {
+          cell++;
+        }
         break;
       case 'strong':
       case 'b':
@@ -343,6 +354,9 @@ function convert(input: string): { text: string; images: string[] } {
   }
   const result = cleanText(out.join(''))
     .replace(/[ \t]+\n/g, '\n')
+    // Table rows: one space around each separator; a heading with no text (an empty `<h2>`) is dropped.
+    .replace(/^\|.*$/gm, (row) => row.replace(/ {2,}/g, ' ').trimEnd())
+    .replace(/^#{1,6}[ \t]*$/gm, '')
     .replace(/\n[ \t]+(?=\n)/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

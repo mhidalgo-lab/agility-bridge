@@ -28,7 +28,7 @@ How to use it:
 | [B. MCP protocol and SDK](#b-mcp-protocol-and-sdk) | L-011 – L-022 |
 | [C. MCP clients](#c-mcp-clients) | L-023 – L-029, L-154 – L-156, L-435, L-509 |
 | [D. Tool design and the output contract](#d-tool-design-and-the-output-contract) | L-030 – L-045, L-150, L-153, L-171, L-272, L-275, L-288 – L-296, L-300 – L-303, L-305 – L-308, L-313 – L-315, L-317 – L-320, L-324 – L-326, L-328, L-333, L-360, L-366, L-367, L-423, L-425 |
-| [E. The Agility API client](#e-the-agility-api-client) | L-046 – L-056, L-152, L-160, L-167, L-281 |
+| [E. The Agility API client](#e-the-agility-api-client) | L-046 – L-056, L-152, L-160, L-167, L-281, L-515 |
 | [F. Query safety and limits](#f-query-safety-and-limits) | L-057 – L-062, L-168 – L-170, L-172, L-273, L-282, L-323 |
 | [G. Access model, tokens and isolation](#g-access-model-tokens-and-isolation) | L-063 – L-070, L-424, L-177, L-183, L-239, L-280, L-304, L-316 |
 | [H. Storage, migrations and secrets](#h-storage-migrations-and-secrets) | L-071 – L-078, L-434, L-443, L-444, L-161, L-173 |
@@ -608,6 +608,16 @@ type is not on the allowlist before reading its body, treat an HTML answer as th
 type, binary content (NUL, invalid UTF-8) and types that run or render (HTML, SVG, XML, JavaScript) even when listed.
 *Why:* length and type headers are chosen by whoever serves or uploaded the file.
 *Applied in:* P6-04 (`AgilityClient.attachmentContent`), D-87.
+
+**L-515 — An endpoint marked *unverified* is checked live before the tool that uses it ships, and so is its cap.**
+`get_attachment` shipped (P6-04) on `attachments.img/<id>`, taken from the developer library and marked *unverified*
+because the read-only test tenant allowed no download. On the instance that path answers `404`, so every download
+failed as `AB_NOT_FOUND`, which looks like a permission problem rather than a bug; `attachment.img/<id>` (the path in the
+API authentication table and the SDK examples) answers `200`. The same report showed the download was also clamped to
+the 512 KiB response cap although the tool only returns a bounded slice, and that the instance has no
+`ContentLength` on `Attachment`, so the early size check never ran there. When a doc gives two spellings, probe both;
+when a tool pages its output, cap the download by its own limit, not the response cap.
+*Applied in:* P9-34, `packages/core/src/agility/client.ts` (`attachmentContent`), `get_attachment`.
 
 ## F. Query safety and limits
 

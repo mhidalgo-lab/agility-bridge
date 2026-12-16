@@ -150,7 +150,7 @@ function setup(
     assets: world(options.poisoned === true, options.hostileType),
     ...(options.filters === undefined ? {} : { filters: options.filters }),
     override: (_req, call) => {
-      const m = /^attachments\.img\/(\d+)$/.exec(call.path);
+      const m = /^attachment\.img\/(\d+)$/.exec(call.path);
       if (m === null) return undefined;
       served.push(m[1] as string);
       const r = options.content?.(m[1] as string) ?? {
@@ -171,7 +171,7 @@ function setup(
     });
   const on = (o: Partial<ToolContext> = {}, limits: Partial<ToolContext['limits']> = {}) =>
     ctx({ limits: { ...DEFAULT_LIMITS, attachmentDownload: true, ...limits }, ...o });
-  const contentRequests = () => fake.calls.filter((c) => c.path.startsWith('attachments.img/')).length;
+  const contentRequests = () => fake.calls.filter((c) => c.path.startsWith('attachment.img/')).length;
   return { fake, ctx, on, served, contentRequests };
 }
 
@@ -315,6 +315,23 @@ describe('list_attachments', () => {
     expect(text(await call(listAttachments, on(), { asset: 'B-01001' }))).toContain('get_attachment');
   });
 
+  it('marks which attachments get_attachment can read, only when download is on (P9-34)', async () => {
+    const { ctx, on, contentRequests } = setup();
+    const r = await call(listAttachments, on(), { asset: 'B-01001' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(Object.fromEntries(s(r).items.map((i) => [i['oid'], i['readable']]))).toEqual({
+      'Attachment:1': true,
+      'Attachment:2': false,
+      'Attachment:3': true,
+      'Attachment:5': false,
+    });
+    expect(text(r)).toContain('cannot be read through this server');
+    const off = await call(listAttachments, ctx(), { asset: 'B-01001' });
+    expect(s(off).items.every((i) => !('readable' in i))).toBe(true);
+    expect(text(off)).not.toContain('readable');
+    expect(contentRequests()).toBe(0);
+  });
+
   it('answers an asset outside the workspace like a missing one', async () => {
     const { ctx, fake } = setup();
     const r = await call(listAttachments, ctx(), { asset: 'B-01002' });
@@ -343,6 +360,31 @@ describe('get_attachment: off by default', () => {
 });
 
 describe('get_attachment: the download', () => {
+  it('reads a text larger than one response, within the attachment cap, in steps (P9-34)', async () => {
+    const big = 'a'.repeat(700_000);
+    const { on, served } = setup({
+      content: () => ({ body: big, headers: { 'content-type': 'text/plain' } }),
+    });
+    const ctx = on({}, { maxResponseBytes: 524_288, attachmentMaxBytes: 1_048_576 });
+    const first = await call(getAttachment, ctx, { asset: 'B-01001', attachment: 'Attachment:1' });
+    expect(first['isError'], text(first)).toBeUndefined();
+    expect(s(first)['nextOffset']).toBe(20_000);
+    const last = await call(getAttachment, ctx, {
+      asset: 'B-01001',
+      attachment: 'Attachment:1',
+      offset_characters: 650_000,
+      max_characters: 100_000,
+    });
+    expect(last['isError'], text(last)).toBeUndefined();
+    expect(s(last)['nextOffset']).toBeUndefined();
+    expect(text(last)).toContain('characters 650000 to 700000');
+    expect(served).toEqual(['1', '1']);
+    // Past the workspace's attachment cap it is still refused, on the stream.
+    const capped = on({}, { attachmentMaxBytes: 600_000 });
+    const refused = await call(getAttachment, capped, { asset: 'B-01001', attachment: 'Attachment:1' });
+    expect(code(refused)).toBe('AB_LIMIT_RESPONSE_TOO_LARGE');
+  });
+
   it('returns the text of an attachment of an asset in scope inside the envelope, and audits it', async () => {
     const lines: string[] = [];
     const logger = createLogger({ level: 'info', sink: (l) => lines.push(l) });
