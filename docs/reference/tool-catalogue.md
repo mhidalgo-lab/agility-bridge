@@ -129,7 +129,9 @@ size cap on the stream; the text must be valid UTF-8 without NUL. The size cap i
 cap: each call returns a slice of at most 100,000 characters, so a text larger than one response is read in steps
 (P9-34). The call spends from the budget and is audited (asset number, attachment id, size, type). When download is on,
 `list_attachments` marks each attachment `readable` (type on the allowlist and, where the instance stores a size, within
-the cap). See [THREAT_MODEL](../THREAT_MODEL.md) A8 and D-86 … D-88.
+the cap). When `imageDownload` is on as well, a PNG, JPEG, GIF or WebP attachment is returned as an image block instead
+of text, with the checks of `get_embedded_image`: response type checked again, magic bytes must agree, size within the
+image cap (which also fits one response), audited (P9-36). See [THREAT_MODEL](../THREAT_MODEL.md) A8 and D-86 … D-88.
 
 ## Write tools (Phase 7, opt-in)
 

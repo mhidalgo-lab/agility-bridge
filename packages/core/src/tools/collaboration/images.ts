@@ -130,7 +130,8 @@ export function sniffImageType(bytes: Uint8Array): string | undefined {
   return undefined;
 }
 
-function toBase64(bytes: Uint8Array): string {
+/** Bytes as base64, in chunks (exported for image attachments, P9-36). */
+export function toBase64(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
