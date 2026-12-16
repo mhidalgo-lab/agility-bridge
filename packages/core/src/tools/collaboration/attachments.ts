@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { agilityClient, mediaType } from '../../agility/client.ts';
 import { ACTIVE_ATTACHMENT_TYPES, capBudget, IMAGE_TYPES, type ToolContext } from '../../context.ts';
 import { DOCX_TYPE, docxImage, docxText, XLSX_TYPE, xlsxText } from '../../convert/office.ts';
+import { PDF_TYPE, pdfText } from '../../convert/pdf.ts';
 import { ConvertError } from '../../convert/zip.ts';
 import { AbError, ErrorCode } from '../../errors.ts';
 import { resolveAsset, runPage, runQuery } from '../../identity/resolve.ts';
@@ -225,12 +226,17 @@ function isLowSurrogate(s: string, i: number): boolean {
  * an image returned as an image block within the image cap when the workspace also allows image download (P9-36).
  */
 type Reader = {
-  readonly kind: 'text' | 'html' | 'docx' | 'xlsx' | 'image';
+  readonly kind: 'text' | 'html' | 'docx' | 'xlsx' | 'pdf' | 'image';
   readonly types: readonly string[];
   readonly maxBytes: number;
 };
 
-const FROM_LABEL = { html: 'HTML', docx: 'a Word document', xlsx: 'an Excel workbook' } as const;
+const FROM_LABEL = {
+  html: 'HTML',
+  docx: 'a Word document',
+  xlsx: 'an Excel workbook',
+  pdf: 'a PDF',
+} as const;
 
 /** HTML attachments: converted to text like rich text, never returned or rendered as HTML (P9-37). */
 const HTML_TYPES: readonly string[] = Object.freeze(['text/html', 'application/xhtml+xml']);
@@ -248,10 +254,16 @@ function readerFor(ctx: ToolContext, type: string, allowed: readonly string[]): 
     return { kind: 'html', types: HTML_TYPES, maxBytes: ctx.limits.attachmentMaxBytes };
   }
   // Office files: text extracted on the server from their XML parts, never returned as files (P9-38, ADR-0020).
-  if (type === DOCX_TYPE)
+  if (type === DOCX_TYPE) {
     return { kind: 'docx', types: [DOCX_TYPE], maxBytes: ctx.limits.attachmentMaxBytes };
-  if (type === XLSX_TYPE)
+  }
+  if (type === XLSX_TYPE) {
     return { kind: 'xlsx', types: [XLSX_TYPE], maxBytes: ctx.limits.attachmentMaxBytes };
+  }
+  // PDF: the text layer only, with unpdf (P9-39, ADR-0020).
+  if (type === PDF_TYPE) {
+    return { kind: 'pdf', types: [PDF_TYPE], maxBytes: ctx.limits.attachmentMaxBytes };
+  }
   if (ctx.limits.imageDownload && IMAGE_TYPES.includes(type)) {
     return { kind: 'image', types: IMAGE_TYPES, maxBytes: imageByteCap(ctx) };
   }
@@ -261,13 +273,27 @@ function readerFor(ctx: ToolContext, type: string, allowed: readonly string[]): 
 /** What a converted reader returns: the text, a label for the summary and notes. */
 interface Converted {
   readonly text: string;
-  readonly from?: 'html' | 'docx' | 'xlsx';
+  readonly from?: 'html' | 'docx' | 'xlsx' | 'pdf';
   readonly notes: readonly string[];
 }
 
 /** The attachment's text by reader; null when the bytes are not what the reader reads (refused by the caller). */
 async function toText(kind: Reader['kind'], bytes: Uint8Array): Promise<Converted | null> {
   if (kind === 'docx') return { text: await docxText(bytes), from: 'docx', notes: [] };
+  if (kind === 'pdf') {
+    const pdf = await pdfText(bytes);
+    const empty = pdf.text.replace(/## Page \d+/g, '').trim() === '';
+    return {
+      text: pdf.text,
+      from: 'pdf',
+      notes: [
+        empty
+          ? 'The PDF has no text layer: it is probably scanned pages or pictures, which are not read. Open it in Agility.'
+          : 'Only the text layer is read: pictures, charts and scanned pages carry no text here.',
+        ...(pdf.read < pdf.pages ? [`Only the first ${pdf.read} of ${pdf.pages} pages are read.`] : []),
+      ],
+    };
+  }
   if (kind === 'xlsx') {
     const book = await xlsxText(bytes);
     return {
