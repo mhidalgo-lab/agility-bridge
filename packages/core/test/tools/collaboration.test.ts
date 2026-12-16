@@ -142,12 +142,19 @@ function setup(
     hostileType?: string;
     filters?: 'evaluate' | 'ignore-filters';
     content?: (id: string) => Served | undefined;
+    /** Comment content to put in place of the world's, by comment oid. */
+    comments?: Record<string, string>;
   } = {},
 ) {
+  const assets = world(options.poisoned === true, options.hostileType);
+  for (const row of assets['Expression'] ?? []) {
+    const content = options.comments?.[row['_oid'] as string];
+    if (content !== undefined) (row as Record<string, unknown>)['Content'] = content;
+  }
   const served: string[] = [];
   const fake = new FakeAgility({
     meta: SNAPSHOT,
-    assets: world(options.poisoned === true, options.hostileType),
+    assets,
     ...(options.filters === undefined ? {} : { filters: options.filters }),
     override: (_req, call) => {
       const m = /^attachment\.img\/(\d+)$/.exec(call.path);
@@ -184,6 +191,19 @@ const code = (r: Record<string, unknown>) =>
   (r['_meta'] as Record<string, { code?: string }> | undefined)?.['agility-bridge/error']?.code;
 
 describe('get_conversations', () => {
+  it('returns a comment of 3,500 characters whole and cuts one past 4,000 (P9-35)', async () => {
+    const long = 'a'.repeat(3_500);
+    const { ctx } = setup({
+      comments: { 'Expression:1': `<p>${long}</p>`, 'Expression:2': `<p>${'b'.repeat(5_000)}</p>` },
+    });
+    const r = await call(getConversations, ctx(), { asset: 'B-01001' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    const content = Object.fromEntries(s(r).items.map((i) => [i['oid'], i['content'] as string]));
+    expect(content['Expression:1']).toBe(long);
+    expect(content['Expression:2']?.length).toBe(4_000);
+    expect(content['Expression:2']?.endsWith('…')).toBe(true);
+  });
+
   it('lists comments newest first with author and UTC date, rich text as text', async () => {
     const { ctx } = setup();
     const r = await call(getConversations, ctx(), { asset: 'B-01001' });
