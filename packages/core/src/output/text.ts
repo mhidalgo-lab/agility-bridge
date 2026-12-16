@@ -192,8 +192,9 @@ export const MAX_HTML_CHARS = 65_536;
 /** Deepest list indentation rendered; deeper lists render at this depth. */
 const MAX_LIST_INDENT = 8;
 
-export function htmlToText(input: string): string {
-  return convert(input).text;
+/** `maxInput`: most characters of HTML read (an HTML attachment is read whole, within its byte cap: P9-37). */
+export function htmlToText(input: string, maxInput: number = MAX_HTML_CHARS): string {
+  return convert(input, maxInput).text;
 }
 
 /**
@@ -204,8 +205,8 @@ export function imageSources(input: string): string[] {
   return convert(input).images;
 }
 
-function convert(input: string): { text: string; images: string[] } {
-  const html = input.length > MAX_HTML_CHARS ? input.slice(0, MAX_HTML_CHARS) : input;
+function convert(input: string, maxInput: number = MAX_HTML_CHARS): { text: string; images: string[] } {
+  const html = input.length > maxInput ? input.slice(0, maxInput) : input;
   const images: string[] = [];
   const lower = html.toLowerCase();
   const out: string[] = [];

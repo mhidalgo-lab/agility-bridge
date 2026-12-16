@@ -680,7 +680,9 @@ export class AgilityClient {
   ): Promise<Attempt> {
     const contentType = res.headers.get('content-type') ?? '';
     const type = mediaType(contentType);
-    if (/\bhtml\b/i.test(type)) {
+    // An HTML answer is a login page from the wrong instance, unless the caller asked for HTML (an HTML attachment,
+    // converted to text: P9-37); redirects are refused before this, and scope was read from query.v1 first.
+    if (/\bhtml\b/i.test(type) && !binary.allowedTypes.includes(type)) {
       await res.body?.cancel().catch(() => {});
       log();
       return { ok: false, retryable: false, error: wrongInstance('an HTML page, often a login page') };
