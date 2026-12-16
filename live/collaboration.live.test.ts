@@ -238,4 +238,33 @@ describe.skipIf(!target)('collaboration tools against the live tenant (read-only
     expect(attachment.bytes).toBeGreaterThan(0);
     expect(download.budget.used).toBeLessThanOrEqual(getAttachment.cost);
   });
+
+  it('get_attachment returns a real image attachment as an image block (P9-36), shapes only', {
+    timeout: 120_000,
+  }, async () => {
+    const ctx = liveContext();
+    const recent = (
+      await agilityClient(ctx).query<Rows>({
+        from: 'Attachment',
+        select: ['Asset'],
+        where: { ContentType: 'image/png' },
+        sort: ['-ID'],
+        page: { start: 0, size: 20 },
+      })
+    ).data[0];
+    const row = (recent ?? []).find((r) =>
+      /^(Story|Defect|Task|Test|Epic|Issue|Request):\d+$/.test(oidOf(r['Asset']) ?? ''),
+    );
+    if (row === undefined) return; // No PNG attachment on a work item in the tenant.
+    const download = liveContext({
+      limits: { ...DEFAULT_LIMITS, attachmentDownload: true, imageDownload: true },
+    });
+    const r = await rpc(() => buildMcpServer({ tools: [getAttachment], ctx: download }), 'tools/call', {
+      name: 'get_attachment',
+      arguments: { asset: oidOf(row['Asset']), attachment: oidOf(row['_oid']) },
+    });
+    expect(code(r)).toBeUndefined();
+    const blocks = r['content'] as Array<{ type: string; mimeType?: string }>;
+    expect(blocks.find((b) => b.type === 'image')?.mimeType).toBe('image/png');
+  });
 });

@@ -390,7 +390,7 @@ Annotations: read-only true, destructive false, idempotent true, open world true
 
 **Get the text of an attachment** · group `attachments` · read · cost 12 Agility requests at most
 
-Get the text of one attachment (an id from list_attachments) when the workspace allows download: allowed text types within the size limit, returned as untrusted data, never rendered or executed. Not paged. Long text is read in steps: pass nextOffset back as offset_characters; each step downloads it again, budgeted and audited. Cold call: up to 12 Agility requests.
+Get the text of one attachment (an id from list_attachments) when the workspace allows download: allowed text types within the size limit, returned as untrusted data, never rendered or executed; an image comes back as an image block when image download is on too. Not paged. Long text is read in steps: pass nextOffset back as offset_characters; each step downloads it again, budgeted and audited. Cold call: up to 12 Agility requests.
 
 Annotations: read-only true, destructive false, idempotent true, open world true.
 

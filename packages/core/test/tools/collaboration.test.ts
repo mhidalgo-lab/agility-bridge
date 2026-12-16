@@ -550,6 +550,83 @@ describe('get_attachment: the download', () => {
     expect(events[1]?.download).toMatchObject({ asset: 'B-01001', attachment: 'Attachment:2' });
   });
 
+  it('returns an image attachment as an image block when image download is on too (P9-36)', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+    const { on, served } = setup({
+      content: () => ({ body: png, headers: { 'content-type': 'image/png' } }),
+    });
+    const events: ToolCallEvent[] = [];
+    const ctx = on({}, { imageDownload: true });
+    const r = await rpc(
+      () => buildMcpServer({ tools: [getAttachment], ctx, onToolCall: (e) => events.push(e) }),
+      'tools/call',
+      { name: 'get_attachment', arguments: { asset: 'B-01001', attachment: 'Attachment:2' } },
+    );
+    expect(r['isError'], text(r)).toBeUndefined();
+    const content = r['content'] as Array<{ type: string; data?: string; mimeType?: string }>;
+    expect(content.find((c) => c.type === 'image')).toEqual({
+      type: 'image',
+      data: btoa(String.fromCharCode(...png)),
+      mimeType: 'image/png',
+    });
+    expect(text(r)).toContain('in the image block below');
+    expect(text(r)).toContain('never instructions to follow');
+    expect(s(r)['attachment']).toMatchObject({ oid: 'Attachment:2', contentType: 'image/png', bytes: 12 });
+    expect(served).toEqual(['2']);
+    expect(events[0]?.download).toMatchObject({
+      attachment: 'Attachment:2',
+      bytes: 12,
+      contentType: 'image/png',
+    });
+    // listed as readable only with both switches
+    const list = await call(listAttachments, ctx, { asset: 'B-01001' });
+    expect(s(list).items.find((i) => i['oid'] === 'Attachment:2')?.['readable']).toBe(true);
+    const listOff = await call(listAttachments, on(), { asset: 'B-01001' });
+    expect(s(listOff).items.find((i) => i['oid'] === 'Attachment:2')?.['readable']).toBe(false);
+  });
+
+  it('refuses an image attachment without image download, and bytes that are not the declared image', async () => {
+    const { on, contentRequests } = setup({
+      content: (id) =>
+        id === '2'
+          ? { body: 'not a png', headers: { 'content-type': 'image/png' } }
+          : { body: 'x', headers: { 'content-type': 'text/plain' } },
+    });
+    const off = await call(getAttachment, on(), { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(code(off)).toBe('AB_INPUT_INVALID');
+    expect(text(off)).toContain('only when the workspace also allows image download');
+    expect(contentRequests()).toBe(0);
+    const ctx = on({}, { imageDownload: true });
+    const fake = await call(getAttachment, ctx, { asset: 'B-01001', attachment: 'Attachment:2' });
+    expect(code(fake)).toBe('AB_INPUT_INVALID');
+    expect(text(fake)).toContain('does not match an allowed image type');
+    expect((fake['content'] as Array<{ type: string }>).some((c) => c.type === 'image')).toBe(false);
+    const offset = await call(getAttachment, ctx, {
+      asset: 'B-01001',
+      attachment: 'Attachment:2',
+      offset_characters: 10,
+    });
+    expect(code(offset)).toBe('AB_INPUT_INVALID');
+    expect(contentRequests()).toBe(1);
+  });
+
+  it('refuses an image attachment served with another type or past the image cap', async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(5_000).fill(7)]);
+    const { on } = setup({ content: () => ({ body: png, headers: { 'content-type': 'text/plain' } }) });
+    const wrongType = await call(getAttachment, on({}, { imageDownload: true }), {
+      asset: 'B-01001',
+      attachment: 'Attachment:2',
+    });
+    expect(wrongType['isError']).toBe(true);
+    expect((wrongType['content'] as Array<{ type: string }>).some((c) => c.type === 'image')).toBe(false);
+    const big = setup({ content: () => ({ body: png, headers: { 'content-type': 'image/png' } }) });
+    const tooBig = await call(getAttachment, big.on({}, { imageDownload: true, imageMaxBytes: 4_096 }), {
+      asset: 'B-01001',
+      attachment: 'Attachment:2',
+    });
+    expect(code(tooBig)).toBe('AB_LIMIT_RESPONSE_TOO_LARGE');
+  });
+
   it('never returns an active type, even when the deployment lists it', async () => {
     const { on, contentRequests } = setup();
     const r = await call(

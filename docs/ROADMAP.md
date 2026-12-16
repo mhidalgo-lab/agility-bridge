@@ -436,4 +436,5 @@ Status lives in each task file.
 | P9-33 | [Close subscriptions/listen streams cleanly at the exchange deadline](tasks/phase-9-hardening-launch/P9-33-listen-stream-deadline.md) | medium | — | done |
 | P9-34 | [Fix attachment downloads and read long work-item text in full](tasks/phase-9-hardening-launch/P9-34-attachment-download-long-text.md) | high | — | done |
 | P9-35 | [Show comments up to 4,000 characters in get_conversations](tasks/phase-9-hardening-launch/P9-35-long-comments.md) | medium | P9-34 | review |
+| P9-36 | [Return image attachments as image blocks](tasks/phase-9-hardening-launch/P9-36-image-attachments.md) | high | P9-34 | review |
 <!-- tasks:end -->
