@@ -91,7 +91,7 @@ describe('stdio attachment download', () => {
         selectTools(c),
       )();
       expect(ctx.limits.attachmentDownload).toBe(on);
-      expect(ctx.limits.attachmentMaxBytes).toBe(on ? 2_048 : 1_048_576);
+      expect(ctx.limits.attachmentMaxBytes).toBe(on ? 2_048 : 8_388_608);
       expect(ctx.limits.attachmentTypes).toContain('text/plain');
       expect(ctx.workspace.groups.includes('attachments')).toBe(on);
     }

@@ -207,7 +207,7 @@ const ENV_MODE_ONLY = [
 ];
 
 export const DEFAULTS = Object.freeze({
-  attachmentMaxBytes: 1_048_576,
+  attachmentMaxBytes: 8_388_608,
   imageMaxBytes: 1_048_576,
   maxRows: 100,
   /** Node default (ADR-0010); Workers Free uses 512 KiB. */
