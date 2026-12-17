@@ -66,8 +66,11 @@ export interface OutputSpec {
 export interface ShapedOutput {
   readonly output: ToolOutput;
   readonly blocks: readonly FormattedRows[];
-  /** The text blocks as shown (`text` is what the caller sees; `cut` when the cap shortened it). */
-  readonly texts: readonly { readonly text: string; readonly cut: boolean }[];
+  /**
+   * The text blocks as shown (`text` is what the caller sees; `cut` when the cap shortened it; `enveloped` the block
+   * exactly as the text result carries it, envelope included).
+   */
+  readonly texts: readonly { readonly text: string; readonly cut: boolean; readonly enveloped: string }[];
 }
 
 const LINE_VALUE_CHARS = 300;
@@ -140,7 +143,7 @@ export function shapeOutput(ctx: ToolContext, spec: OutputSpec): ShapedOutput {
   for (const note of spec.notes ?? []) (isPure(note) ? lines : enveloped).push(`Note: ${lineText(note)}`);
   if (enveloped.length > 0) lines.push(envelope(enveloped.join('\n'), id, 'summary and notes'));
 
-  const shownTexts: Array<{ text: string; cut: boolean }> = [];
+  const shownTexts: Array<{ text: string; cut: boolean; enveloped: string }> = [];
   const texts = spec.texts ?? [];
   const blockCount = spec.blocks?.length ?? 0;
   const emitTexts = (after: number | undefined) => {
@@ -148,9 +151,10 @@ export function shapeOutput(ctx: ToolContext, spec: OutputSpec): ShapedOutput {
       const at = block.after !== undefined && block.after < blockCount ? block.after : undefined;
       if (at !== after) return;
       const shown = safeText(block.text, Math.min(Math.max(1, block.maxChars), MAX_TEXT_BLOCK_CHARS));
-      shownTexts[i] = shown;
+      const enveloped = envelope(shown.text === '' ? '(empty)' : shown.text, id, block.source);
+      shownTexts[i] = { ...shown, enveloped };
       if (block.title !== undefined) lines.push(`${block.title}:`);
-      lines.push(envelope(shown.text === '' ? '(empty)' : shown.text, id, block.source));
+      lines.push(enveloped);
     });
   };
   const formatted: FormattedRows[] = [];

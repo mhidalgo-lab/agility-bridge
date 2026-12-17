@@ -402,7 +402,7 @@ Annotations: read-only true, destructive false, idempotent true, open world true
 | `offset_characters` | integer (≥ 0) |  |  | Character to start at: pass nextOffset from the previous step. Each step is a download. |
 | `image` | integer (≥ 1, ≤ 200) |  |  | Word files only: the picture to return, [image N] in its text (needs image download). |
 
-`structuredContent`: `attachment`, `truncated`, `nextOffset` (open: more fields may be added).
+`structuredContent`: `attachment`, `content`, `truncated`, `nextOffset` (open: more fields may be added).
 
 ## `get_embedded_image`
 
