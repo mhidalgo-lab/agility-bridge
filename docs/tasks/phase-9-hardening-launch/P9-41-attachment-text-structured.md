@@ -2,7 +2,7 @@
 id: P9-41
 title: Return attachment text in structured content for clients that show only that
 phase: 9
-status: review
+status: done
 priority: high
 depends_on: [P9-39]
 adr: ["0015"]
@@ -32,7 +32,7 @@ of `structuredContent`. Owner decision D-372 (supersedes D-117): carry the envel
   where it stopped.
 - [x] An empty attachment says it has no text.
 - [x] `pnpm lint && pnpm typecheck && pnpm test` are green.
-- [ ] After deploy: `get_attachment` on a text attachment shows the text in a structured-only client.
+- [x] After deploy (2026-12-17, main@11651d2): a text attachment, a PDF and a final 100,000-character step all return the text in `structuredContent.content` from a structured-only client.
 
 ## Security notes
 THREAT_MODEL A8: the structured copy carries the same untrusted-data envelope as the text block (L-038), so a client
