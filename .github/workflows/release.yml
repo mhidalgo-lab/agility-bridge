@@ -599,9 +599,9 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       ARTIFACT_ID: ${{ needs.build.outputs.artifact-id }}
       # renovate: datasource=github-release-attachments depName=modelcontextprotocol/registry
-      MCP_PUBLISHER_VERSION: v1.8.28
+      MCP_PUBLISHER_VERSION: v1.8.30
       # sha256 of the linux/amd64 archive, pinned here so a tampered release cannot also replace its checksums file.
-      MCP_PUBLISHER_SHA256: 8ba42ca239ce11eea875c006dd258e7992ee0bbac2ebc8adcb3a5aeeb9493943
+      MCP_PUBLISHER_SHA256: a0d546ee7d174b8c47465be5053df11992faf805cc13fb76720cb5c7b446247f
     steps:
       # Egress blocked like `publish`. Classes: the publisher download (github.com, redirected to the release asset
       # hosts); OIDC token (token.actions); npm (registry, `npm view`); the MCP Registry API. A blocked call fails the job
