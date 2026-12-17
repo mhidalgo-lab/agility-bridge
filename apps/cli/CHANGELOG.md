@@ -1,5 +1,20 @@
 # agility-bridge
 
+## 0.10.0
+
+### Minor Changes
+
+- 0923f8d: `get_attachment` (P9-37) now reads HTML attachments as text, converted like descriptions: scripts, styles and attributes are dropped and the whole page is read. A note says when a page builds its content with JavaScript and so has almost no text.
+- f7c7dc6: `get_attachment` (P9-36) now returns PNG, JPEG, GIF and WebP attachments as image blocks when the workspace allows image download as well as attachment download, with the same checks as `get_embedded_image`. `list_attachments` marks them `readable` in that case.
+- 81c7edd: `get_attachment` (P9-38) now reads Word (`.docx`) and Excel (`.xlsx`) attachments as text: Word with headings, lists, tables and `[image N]` markers, Excel as CSV per sheet. With image download on, `image: N` returns picture N of a Word file as an image block. The default attachment size cap is now 8 MiB (was 1 MiB), because Word files are often larger than 1 MiB. See ADR-0020.
+- cd8a62a: `get_attachment` (P9-39) now reads PDF attachments by their text layer, page by page, with unpdf (a serverless build of PDF.js, eval off, at most 300 pages in 15 seconds). Scanned PDFs have no text layer and say so; password-protected ones are refused. See ADR-0020.
+
+### Patch Changes
+
+- 2f37659: Attachments and long work-item text (P9-34): `get_attachment` now downloads from `attachment.img/<id>`. The previous path answered 404 on Agility, so no attachment could be read. The download cap is now the workspace's `attachmentMaxBytes` instead of the response cap, so a text file larger than one response is read in steps. `list_attachments` marks each attachment `readable` when downloads are on. `get_work_item` shows the description and acceptance criteria as text blocks of up to 20,000 characters each (it was 4,000), and says when one is cut. Rich-text tables render as one `| a | b |` line per row, and empty headings are dropped.
+- c476d51: HTTP server and Cloudflare Worker (P9-33): a `subscriptions/listen` stream that reaches the 180 s exchange deadline is now closed cleanly instead of failing with a `deadline` error. Clients reconnect as before, but Workers Observability no longer records an unhandled exception and a warning for every listen stream. Any other response cut at the deadline still fails with an error, and the deadline now ends an exchange (and its span) once.
+- a3883f3: `get_conversations` (P9-35) now shows each comment up to 4,000 characters (it was 2,000), which returns every comment seen on a real instance whole.
+
 ## 0.9.0
 
 ### Minor Changes
