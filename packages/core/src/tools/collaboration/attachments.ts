@@ -20,7 +20,7 @@ import { checkCursorShape, cursorBinding, decodeCursor, encodeCursor } from '../
 import { invalid } from '../../query/limits.ts';
 import { defineTool, type ToolDefinition } from '../../tool.ts';
 import { assetArg, cursorArg, formatArg, limitArg, num, rowOid, text } from '../common.ts';
-import { imageByteCap, sniffImageType, toBase64 } from './images.ts';
+import { imageByteCap, sniffImageType, TEXT_ROOM_BYTES, toBase64 } from './images.ts';
 
 const LIST_NAME = 'list_attachments';
 const LIST_COST = 12;
@@ -214,6 +214,27 @@ function decodeText(bytes: Uint8Array): string | null {
   }
 }
 
+/** Bytes a string takes once JSON-encoded as UTF-8: what one copy of it costs in the response. */
+function jsonBytes(s: string): number {
+  return new TextEncoder().encode(JSON.stringify(s)).byteLength;
+}
+
+/**
+ * The end of a step that fits the response: the text goes out twice (the text block and `structuredContent.content`,
+ * D-372), so each copy gets half of the response cap less the room kept for the rest of the result. Shrinks in
+ * proportion to the measured size until it fits; never inside a surrogate pair; at least one character.
+ */
+function fitEnd(content: string, start: number, end: number, perCopy: number): number {
+  let e = end;
+  for (let i = 0; i < 20; i++) {
+    const bytes = jsonBytes(content.slice(start, e));
+    if (bytes <= perCopy || e - start <= 1) break;
+    e = start + Math.max(1, Math.floor(((e - start) * perCopy) / bytes) - 1);
+    if (isLowSurrogate(content, e)) e = e - 1 > start ? e - 1 : e + 1;
+  }
+  return e;
+}
+
 function isLowSurrogate(s: string, i: number): boolean {
   const c = s.charCodeAt(i);
   return (
@@ -361,6 +382,7 @@ export const getAttachment: ToolDefinition = defineTool({
   }),
   outputSchema: z.looseObject({
     attachment: z.looseObject({ oid: z.string(), contentType: z.string(), bytes: z.number() }),
+    content: z.string().optional(),
     truncated: z.boolean().optional(),
     nextOffset: z.number().int().optional(),
   }),
@@ -572,6 +594,9 @@ export const getAttachment: ToolDefinition = defineTool({
     }
     let end = Math.min(total, start + limit);
     if (end < total && isLowSurrogate(content, end)) end = end - 1 > start ? end - 1 : end + 1;
+    // The step must fit the response with the text in it twice (D-372); a shorter step says so and pages on.
+    const asked = end;
+    end = fitEnd(content, start, end, Math.floor((ctx.limits.maxResponseBytes - TEXT_ROOM_BYTES) / 2));
     const slice = content.slice(start, end);
     const nextOffset = end < total ? end : undefined;
     const { output, texts } = shapeOutput(ctx, {
@@ -582,6 +607,18 @@ export const getAttachment: ToolDefinition = defineTool({
       ],
       notes: [
         ...converted.notes,
+        ...(total === 0
+          ? [
+              from === undefined
+                ? 'The attachment is empty: it has no text.'
+                : `No text was found in ${FROM_LABEL[from]}; this is the file, not a server error.`,
+            ]
+          : []),
+        ...(end < asked
+          ? [
+              `This step was shortened to ${end - start} characters so that it fits the response limit (${Math.round(ctx.limits.maxResponseBytes / 1024)} KiB).`,
+            ]
+          : []),
         ...(nextOffset === undefined
           ? []
           : [
@@ -607,6 +644,9 @@ export const getAttachment: ToolDefinition = defineTool({
       ...output,
       structured: {
         ...(output.structured as { attachment: { oid: string; contentType: string; bytes: number } }),
+        // The text exactly as the text block carries it, envelope included: clients that show only structured content
+        // (Claude Code among them) get the text and the untrusted-data markers with it (D-372, supersedes D-117).
+        ...(shown === undefined ? {} : { content: shown.enveloped }),
         ...(nextOffset === undefined && shown?.cut !== true ? {} : { truncated: true }),
         ...(nextOffset === undefined ? {} : { nextOffset }),
       },

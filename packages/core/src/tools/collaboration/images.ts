@@ -23,7 +23,7 @@ const NAME = 'get_embedded_image';
 // The asset (a number lookup), metadata (cold cache), the field, the image (a read, retried like any read).
 const COST = 12;
 /** Room kept for the text block and the JSON-RPC envelope inside the response cap. */
-const TEXT_ROOM_BYTES = 16 * 1024;
+export const TEXT_ROOM_BYTES: number = 16 * 1024;
 const MAX_IMAGE_INDEX = 200;
 
 const FIELDS = {

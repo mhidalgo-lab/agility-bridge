@@ -441,4 +441,6 @@ Status lives in each task file.
 | P9-38 | [Read Word and Excel attachments as text, and the pictures of Word files](tasks/phase-9-hardening-launch/P9-38-office-attachments.md) | high | P9-37 | review |
 | P9-39 | [Read PDF attachments by their text layer](tasks/phase-9-hardening-launch/P9-39-pdf-attachments.md) | high | P9-38 | review |
 | P9-40 | [Release the runtime dependency updates Renovate merges without a changeset](tasks/phase-9-hardening-launch/P9-40-dependency-changesets.md) | medium | — | review |
+| P9-41 | [Return attachment text in structured content for clients that show only that](tasks/phase-9-hardening-launch/P9-41-attachment-text-structured.md) | high | P9-39 | review |
+| P9-42 | [Return pictures embedded in PDF attachments as image blocks](tasks/phase-9-hardening-launch/P9-42-pdf-pictures.md) | medium | P9-41 | todo |
 <!-- tasks:end -->

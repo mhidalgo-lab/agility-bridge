@@ -138,3 +138,17 @@
 - **Options:** (a) a unit test (required, in `pnpm test`) pins every read tool's cold and warm requests to the baseline and its cold count under the declared cost, and the bench job also flags request growth; CPU stays a 2x ratio warning; (b) make the bench job itself required; (c) pin only declared costs (already in the cost test).
 - **Recommendation:** (a), built. (b) would make an unreliable timing job block merges; (c) misses a tool that gets more expensive but stays under its declaration.
 - **Owner (2026-11-03):** Decided: as recommended, (a).
+
+### D-372 — `get_attachment` carries the enveloped text in `structuredContent.content` too *(P9-41, supersedes D-117)*
+- **Context:** D-117 kept the attachment text out of `structuredContent` so that a client forwarding structured content
+  would not lose the envelope. A live report (2026-12-17) showed the cost: clients that show the model only
+  `structuredContent` when a result has it (Claude Code, reproduced against production) received the attachment's
+  details and paging fields and no text at all, for every type. `get_work_item` already copies descriptions into
+  `structuredContent`, so only attachments were affected.
+- **Options:** (a) `structuredContent.content` carries the same enveloped string as the text block (notice, markers and
+  random id), each step shortened so that both copies fit the response cap; (b) drop the `outputSchema` so clients fall
+  back to the text block (loses `nextOffset` and the typed result for every client); (c) plain cleaned text in
+  structured, as `get_work_item` (the option D-117 refused).
+- **Recommendation:** (a), built. The envelope survives in both places, the size cost is bounded by shortening the
+  step (a note says so and `nextOffset` pages on), and no client loses the text.
+- **Owner (2026-12-17):** Decided: as recommended, (a).
