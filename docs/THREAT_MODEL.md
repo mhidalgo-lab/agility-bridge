@@ -501,3 +501,12 @@ marketplace.
 |---|---|---|
 | T23 | verified | `mcp.json` holds no `env` at all: the spec has no secret mechanism and forbids secrets in `env`, so the token stays with the client (environment, `AB_CONFIG` with a keychain reference, or the Claude Code plugin's sensitive setting). The settings are described, never valued, under the manifest's `extensions` entry; tests compare the committed `mcp.json` with the generated one and scan both manifests' fields. |
 | T18 | verified | `mcp.json` pins `agility-bridge@<version>` exactly; `sync-version --check` (lint) fails when it or `plugin.json` differs from the CLI package; `skills/` must resolve inside the repository (test). |
+
+## 8m. Dependency updates without a changeset (P9-40, 2026-12-17)
+
+The release workflow opens the version PR for runtime dependency updates Renovate merges without a changeset
+([releasing](dev/releasing.md)).
+
+| Id | Status | Evidence |
+|---|---|---|
+| T18 | verified | `scripts/release.ts`, `release.yml` `plan`/`version`: when the version is on npm and has its GitHub Release, `plan` compares the third-party `dependencies` of the CLI and of the workspace packages it bundles, and the Docker runtime image (`RUNTIME_IMAGE` in `docker/Dockerfile`), with the release tag (files read with `GET /contents/<path>?ref=v<version>` and the existing read-only token) and opens the version PR when they differ; the `version` job writes `.changeset/dependency-updates.md`, consumed in the same run. No new job, permission or secret; nothing is published without merging the version PR and the two approvals (`release` environment, npm 2FA). The listed names, specifiers and image references come from manifests on `main` and the tag and are checked against strict patterns before they reach the changelog and the GitHub Release notes (`release.test.ts`). Residual: a change to a transitive dependency only (lock file maintenance) opens no version PR. |

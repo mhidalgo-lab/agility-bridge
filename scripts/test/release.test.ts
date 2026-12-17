@@ -9,20 +9,30 @@ import {
   changesetPackages,
   changesetReport,
   classifyChangesets,
+  DEPENDENCY_CHANGESET,
+  type DependencyChange,
   decideMode,
   decidePlan,
+  dependencyChanges,
+  dependencyChangesetText,
   extractNotes,
   IMAGE_REPOSITORY,
   imageTags,
+  type Manifest,
   newerInLine,
   pendingChangesets,
   pluginManifestVersion,
   type ReleaseState,
+  readAtRef,
   readVersionConst,
   releaseRef,
   resolveTagCommit,
+  runtimeImage,
   SEMVER_RE,
+  shippedDependencies,
+  shippedDirs,
   versionablePackages,
+  withDependencyChanges,
   writePluginManifestVersion,
   writeVersionConst,
 } from '../release.ts';
@@ -278,6 +288,182 @@ describe('resolveTagCommit', () => {
   });
 });
 
+describe('shipped dependency updates without a changeset (P9-40)', () => {
+  const ws = (entries: Record<string, Manifest>) => new Map(Object.entries(entries));
+  const manifests = ws({
+    'apps/cli': {
+      name: 'agility-bridge',
+      dependencies: { hono: '4.0.0', zod: '4.0.0' },
+      devDependencies: { '@agility-bridge/core': 'workspace:*', tsdown: '0.1.0' },
+    },
+    'packages/core': {
+      name: '@agility-bridge/core',
+      dependencies: { '@agility-bridge/auth': 'workspace:*', zod: '4.0.0' },
+      devDependencies: { vitest: '5.0.0' },
+    },
+    'packages/auth': { name: '@agility-bridge/auth', dependencies: { jose: '6.0.0' } },
+    'packages/unused': { name: '@agility-bridge/unused', dependencies: { lodash: '4.0.0' } },
+    'apps/worker': {
+      name: '@agility-bridge/worker',
+      dependencies: { '@agility-bridge/core': 'workspace:*' },
+    },
+  });
+
+  it('ships the CLI and the workspace packages it bundles, transitively, and their dependencies only', () => {
+    const dirs = shippedDirs(manifests);
+    expect(dirs).toEqual(['apps/cli', 'packages/core', 'packages/auth']);
+    expect(Object.fromEntries(shippedDependencies(manifests, dirs))).toEqual({
+      hono: { spec: '4.0.0', bundled: false },
+      jose: { spec: '6.0.0', bundled: true },
+      zod: { spec: '4.0.0', bundled: false },
+    });
+  });
+
+  it('on this repository: no dev tooling, site, spikes or worker', () => {
+    const root = new URL('../../', import.meta.url);
+    const real = new Map<string, Manifest>();
+    for (const dir of [
+      'apps/cli',
+      'apps/worker',
+      'packages/core',
+      'packages/auth',
+      'packages/http-app',
+      'packages/storage',
+      'packages/storage-sqlite',
+      'packages/admin-ui',
+    ]) {
+      real.set(dir, JSON.parse(readFileSync(new URL(`${dir}/package.json`, root), 'utf8')) as Manifest);
+    }
+    const dirs = shippedDirs(real);
+    expect(dirs).not.toContain('apps/worker');
+    expect(dirs).toEqual(
+      expect.arrayContaining([
+        'apps/cli',
+        'packages/core',
+        'packages/http-app',
+        'packages/auth',
+        'packages/admin-ui',
+      ]),
+    );
+    const deps = shippedDependencies(real, dirs);
+    for (const tool of ['tsdown', 'vitest', 'fast-check', '@modelcontextprotocol/client', 'wrangler']) {
+      expect(deps.has(tool), tool).toBe(false);
+    }
+    expect(deps.get('jose')?.bundled).toBe(true);
+    expect(deps.get('@modelcontextprotocol/server')?.bundled).toBe(false);
+  });
+
+  it('refuses a workspace dependency outside the workspace and odd names or specifiers', () => {
+    expect(() =>
+      shippedDirs(ws({ 'apps/cli': { name: 'agility-bridge', dependencies: { '@x/y': 'workspace:*' } } })),
+    ).toThrow(/not in the workspace/);
+    const bad = (dependencies: Record<string, string>) => {
+      const m = ws({ 'apps/cli': { name: 'agility-bridge', dependencies } });
+      return () => shippedDependencies(m, ['apps/cli']);
+    };
+    expect(bad({ 'Evil`name': '1.0.0' })).toThrow(/dependency name/);
+    expect(bad({ ok: '1.0.0 [x](https://e.test)' })).toThrow(/specifier/);
+    expect(bad({ ok: 'github:a/b#c' })).toThrow(/specifier/);
+  });
+
+  it('finds changed, added and removed dependencies and a new runtime image; nothing when unchanged', () => {
+    const before = new Map([
+      ['a', { spec: '1.0.0', bundled: true }],
+      ['b', { spec: '2.0.0', bundled: false }],
+      ['gone', { spec: '3.0.0', bundled: true }],
+    ]);
+    const after = new Map([
+      ['a', { spec: '1.1.0', bundled: true }],
+      ['b', { spec: '2.0.0', bundled: false }],
+      ['new', { spec: '0.1.0', bundled: false }],
+    ]);
+    const img = (c: string) => `img@sha256:${c.repeat(64)}`;
+    expect(dependencyChanges(before, before, img('a'), img('a'))).toEqual([]);
+    const changes = dependencyChanges(before, after, img('a'), img('b'));
+    expect(changes.map((c) => [c.name, c.from, c.to])).toEqual([
+      ['a', '1.0.0', '1.1.0'],
+      ['gone', '3.0.0', undefined],
+      ['new', undefined, '0.1.0'],
+      ['Docker runtime base image', img('a'), img('b')],
+    ]);
+  });
+
+  it('reads the runtime image pin of the Dockerfile and refuses an odd one', () => {
+    const digest = 'c'.repeat(64);
+    expect(
+      runtimeImage(`ARG BUILD_IMAGE=node:24\nARG RUNTIME_IMAGE=gcr.io/d/n:nonroot@sha256:${digest}\n`),
+    ).toBe(`gcr.io/d/n:nonroot@sha256:${digest}`);
+    expect(runtimeImage(undefined)).toBeUndefined();
+    expect(runtimeImage('FROM scratch\n')).toBeUndefined();
+    expect(() => runtimeImage('ARG RUNTIME_IMAGE=Evil`$(x)\n')).toThrow(/RUNTIME_IMAGE/);
+    const repoDockerfile = readFileSync(new URL('../../docker/Dockerfile', import.meta.url), 'utf8');
+    expect(runtimeImage(repoDockerfile)).toMatch(/^gcr\.io\/distroless\/.+@sha256:[0-9a-f]{64}$/);
+  });
+
+  it('writes an agility-bridge patch changeset that check-changesets accepts, or nothing', () => {
+    const changes: DependencyChange[] = [
+      { name: 'jose', from: '6.2.19', to: '6.3.1', bundled: true },
+      { name: 'hono', from: '4.13.23', to: '4.13.26', bundled: false },
+      { name: 'new', from: undefined, to: '1.0.0', bundled: false },
+      { name: 'old', from: '1.0.0', to: undefined, bundled: true },
+      {
+        name: 'Docker runtime base image',
+        from: `g/n:nonroot@sha256:${'1'.repeat(64)}`,
+        to: `g/n:nonroot@sha256:${'2'.repeat(64)}`,
+        bundled: false,
+        image: true,
+      },
+    ];
+    expect(dependencyChangesetText('0.10.0', [])).toBeUndefined();
+    const text = dependencyChangesetText('0.10.0', changes) as string;
+    expect(text).toBe(
+      [
+        '---',
+        '"agility-bridge": patch',
+        '---',
+        '',
+        'Dependency updates since 0.10.0:',
+        '',
+        '- `jose` 6.2.19 → 6.3.1 (bundled)',
+        '- `hono` 4.13.23 → 4.13.26',
+        '- `new` 1.0.0: new',
+        '- `old` (bundled): removed (was 1.0.0)',
+        '- Docker image: built on `g/n:nonroot` (`sha256:222222222222`), was `g/n:nonroot` (`sha256:111111111111`)',
+        '',
+      ].join('\n'),
+    );
+    const { consumable, problems } = classifyChangesets(
+      [{ file: 'dependency-updates.md', text }],
+      new Set(['agility-bridge']),
+    );
+    expect(problems).toEqual([]);
+    expect(consumable).toHaveLength(1);
+    expect(DEPENDENCY_CHANGESET).toBe('.changeset/dependency-updates.md');
+    expect(() => dependencyChangesetText('1.0', changes)).toThrow(/SemVer/);
+  });
+
+  it('reads a file at the release tag through the contents API, undefined when missing', () => {
+    const seen: string[] = [];
+    const fetchJson = (path: string) => {
+      seen.push(path);
+      return path.includes('missing')
+        ? undefined
+        : { type: 'file', encoding: 'base64', content: Buffer.from('{"name":"x"}').toString('base64') };
+    };
+    expect(readAtRef('o/r', 'apps/cli/package.json', 'v1.2.3', fetchJson)).toBe('{"name":"x"}');
+    expect(readAtRef('o/r', 'missing/package.json', 'v1.2.3', fetchJson)).toBeUndefined();
+    expect(seen[0]).toBe('repos/o/r/contents/apps/cli/package.json?ref=v1.2.3');
+    expect(() => readAtRef('o/r', 'a', 'v1', () => ({ type: 'dir' }))).toThrow(/unexpected contents/);
+  });
+
+  it('opens the version PR only when the plan would do nothing and a shipped dependency changed', () => {
+    expect(withDependencyChanges('none', 2)).toBe('version');
+    expect(withDependencyChanges('none', 0)).toBe('none');
+    for (const mode of ['version', 'publish', 'release'] as const)
+      expect(withDependencyChanges(mode, 3)).toBe(mode);
+  });
+});
+
 interface Step {
   id?: string;
   name?: string;
@@ -337,6 +523,19 @@ describe('.github/workflows/release.yml (THREAT_MODEL T18, P1-16)', () => {
     expect(installing.length).toBeGreaterThan(0);
     for (const [, job] of installing) expect(job.permissions?.['id-token']).toBeUndefined();
     expect(workflow.jobs.build?.permissions).toEqual({ contents: 'read' });
+  });
+
+  it('the version job writes the dependency changeset before versioning, with the job token through env (P9-40)', () => {
+    const steps = workflow.jobs['version']?.steps ?? [];
+    const dep = steps.findIndex(
+      (s) => (s.run ?? '').trim() === 'node scripts/release.ts dependency-changeset',
+    );
+    const action = steps.findIndex((s) => (s.uses ?? '').startsWith('changesets/action/version@'));
+    expect(dep).toBeGreaterThan(steps.findIndex((s) => /pnpm install/.test(s.run ?? '')));
+    expect(dep).toBeLessThan(action);
+    expect(steps[dep]?.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
+    expect(workflow.jobs['version']?.permissions).toEqual({ contents: 'write', 'pull-requests': 'write' });
+    expect(workflow.jobs['plan']?.permissions).toEqual({ contents: 'read' });
   });
 
   it('versions through changesets plus the version sync, and lints both', () => {
