@@ -440,4 +440,5 @@ Status lives in each task file.
 | P9-37 | [Return HTML attachments as text](tasks/phase-9-hardening-launch/P9-37-html-attachments.md) | medium | P9-36 | review |
 | P9-38 | [Read Word and Excel attachments as text, and the pictures of Word files](tasks/phase-9-hardening-launch/P9-38-office-attachments.md) | high | P9-37 | review |
 | P9-39 | [Read PDF attachments by their text layer](tasks/phase-9-hardening-launch/P9-39-pdf-attachments.md) | high | P9-38 | review |
+| P9-40 | [Release the runtime dependency updates Renovate merges without a changeset](tasks/phase-9-hardening-launch/P9-40-dependency-changesets.md) | medium | — | review |
 <!-- tasks:end -->

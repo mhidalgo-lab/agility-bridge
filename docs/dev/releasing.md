@@ -13,6 +13,18 @@ with it.
    Packages** PR (`pnpm version-packages`: `changeset version`, then `release.ts sync-version`, which writes `VERSION`
    in `packages/core/src/version.ts` and the versions in `server.json`). PRs opened with the workflow token do not
    trigger CI: close and reopen it to run the checks, then merge it.
+
+   **Dependency updates (P9-40).** Renovate pull requests carry no changeset. When the current version is on npm and
+   has its GitHub Release, `plan` compares what the package ships with the tag `v<version>`: the third-party
+   `dependencies` of `apps/cli` (installed by npm) and of the workspace packages tsdown bundles into it (its `workspace:`
+   dependencies, transitively), and the Docker runtime image (`RUNTIME_IMAGE` in `docker/Dockerfile`; the image is only
+   rebuilt for a release). On a difference it opens the version PR (mode `version`, with a notice naming the changes),
+   and the `version` job runs `release.ts dependency-changeset`, which writes `.changeset/dependency-updates.md`
+   (`agility-bridge` patch, one line per change, `(bundled)` for code inside the package) before `pnpm version-packages`
+   consumes it, so the file never lands on `main`. With other pending changesets it is added to them. Dev tooling,
+   `site/`, `spikes/`, `apps/worker` and the build image do not count; neither does a change to a transitive dependency
+   only (lock file maintenance): write a changeset by hand for one that matters. Merging the version PR and the two
+   approvals are still needed, as for any release.
 3. The merge leaves no changesets and a version npm does not have (mode `publish`). With `AB_RELEASE_ENABLED=true`,
    `build` installs, lints, typechecks, tests, builds, packs and checks the tarball (`scripts/check-package.ts`), and
    uploads the tarball, the CycloneDX SBOM, `SHA256SUMS` and the release notes.

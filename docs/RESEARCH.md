@@ -832,6 +832,18 @@ Checked 2026-10-23.
   said "could not be read". The OIDs come from the call's own scope-checked search, so the filter is now a trusted list
   (bound 2,000), as the Scope lists of the search tools already are.
 
+### Renovate on the Mend-hosted app and changesets (P9-40, 2026-12-17)
+
+- `postUpgradeTasks` (commands Renovate runs before committing, e.g. to write a changeset) run only when the command
+  matches the global-only `allowedCommands`. The Mend-hosted app does not allow arbitrary commands; paying Mend plans can
+  set `RENOVATE_ALLOWED_COMMANDS` per repository or organization, so on this repository Renovate cannot add a changeset to
+  its pull requests. Sources: <https://docs.renovatebot.com/configuration-options/#postupgradetasks>,
+  <https://docs.renovatebot.com/mend-hosted/faq/> (read for relic-bridge P8-130 the same day; *unverified* on this
+  repository's plan beyond that).
+- A workflow cannot add the changeset either: a push with `GITHUB_TOKEN` starts no workflows, so the required checks
+  never run on the new head, and Renovate stops rebasing a branch someone else changed. The release workflow detects the
+  shipped dependency changes instead ([releasing](dev/releasing.md), P9-40).
+
 ## 10. Security checklists (P9-06, 2026-11-03)
 
 - **OWASP ASVS 5.0.0** (released 2025-05; the repository's latest release tag on 2026-11-03 is `latest`, the `v5.0.0` tag is
