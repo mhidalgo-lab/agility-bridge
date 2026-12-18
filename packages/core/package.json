@@ -25,7 +25,7 @@
     "runtime": "web"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "saxes": "6.0.0",
     "unpdf": "3.1.0",
     "zod": "4.6.7"
