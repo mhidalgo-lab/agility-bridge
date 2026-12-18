@@ -43,7 +43,7 @@ How to use it:
 | [Q. Testing, evals and live verification](#q-testing-evals-and-live-verification) | L-121 – L-126, L-159, L-166, L-174, L-178, L-215 – L-217, L-274, L-298, L-299, L-309 – L-312, L-321, L-322, L-329, L-331, L-332, L-334, L-380 – L-382, L-446, L-483, L-484, L-485, L-493, L-505, L-516, L-517 |
 | [R. CI, release and supply chain](#r-ci-release-and-supply-chain) | L-127 – L-132, L-157, L-497, L-498, L-499 – L-503, L-510 – L-513 |
 | [S. Documentation and configuration](#s-documentation-and-configuration) | L-133 – L-136, L-241, L-402, L-495, L-496 |
-| [T. Agility platform behaviours](#t-agility-platform-behaviours) | L-137 – L-149, L-162, L-163, L-276 – L-279, L-283, L-284 – L-287, L-297, L-335, L-506, L-507 |
+| [T. Agility platform behaviours](#t-agility-platform-behaviours) | L-137 – L-149, L-162, L-163, L-276 – L-279, L-283, L-284 – L-287, L-297, L-335, L-506, L-507, L-518 |
 | [Top 20](#top-20) | the lessons that save the most time |
 
 ---
@@ -2740,6 +2740,14 @@ screenshots on its comments (2026-11-17): Agility stores them as `ExpressionImag
 Before ruling a case out from live data, list the type's relations in `meta.v1` (here `Expression.ExpressionImages`) and
 compare with what the UI shows for one real example.
 *Applied in:* P9-27, `docs/RESEARCH.md`, `packages/core/src/tools/collaboration/images.ts`.
+
+**L-518 — A status code is not an answer from Agility until the body says so: an edge 403 is not a bad token.**
+On 2026-12-18 the load balancer in front of hosted instances answered API clients with an HTML `403 Forbidden`. The
+client mapped every 403 to `AB_AGILITY_AUTH`, three of them started a revalidation, and a working shared credential was
+marked invalid: every device and OAuth client of its grants was refused, and the panel sent the owner to replace a
+token that was fine (a fresh one failed the same way). Classify by who answered before what the status means: a web
+page is the network in front of Agility, which is "unavailable", never a verdict on the token.
+*Applied in:* P9-43, `packages/core/src/agility/client.ts`.
 
 ---
 

@@ -151,6 +151,15 @@ const unavailable = (why: string): AbError =>
     hint: 'Try again in a moment.',
   });
 
+const edgeBlocked = (): AbError =>
+  new AbError(
+    ErrorCode.AgilityUnavailable,
+    'Agility is unavailable from this server: something in front of it refused the request with a web page (HTTP 403).',
+    {
+      hint: 'The token was not checked. A firewall, WAF or IP allowlist in front of the instance is blocking this server; ask the Agility administrators or Digital.ai support.',
+    },
+  );
+
 const timeout = (ms: number): AbError =>
   new AbError(ErrorCode.AgilityTimeout, `Agility did not answer within ${Math.round(ms / 1000)} s.`, {
     hint: 'Narrow the request (fewer rows, fewer fields, no ChangeDate sort) and try again.',
@@ -621,6 +630,10 @@ export class AgilityClient {
           }),
         };
       case 403:
+        // A web page is a firewall, WAF or IP allowlist in front of Agility, not Agility's answer about the member: the
+        // token was never checked, so it must not read as a bad token (P9-43, L-518).
+        if (looksLikeHtml(res.headers.get('content-type') ?? '', text))
+          return { ok: false, retryable: false, error: edgeBlocked() };
         return {
           ok: false,
           retryable: false,

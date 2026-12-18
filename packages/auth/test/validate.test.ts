@@ -89,6 +89,28 @@ describe('validateAgilityToken', () => {
     }
   });
 
+  it('a web page with 403 (a firewall or WAF in front of Agility) is "unavailable", not a bad token (P9-43)', async () => {
+    const { host } = services({
+      override: () =>
+        new Response('<html><head><title>403 Forbidden</title></head></html>', {
+          status: 403,
+          headers: { 'content-type': 'text/html' },
+        }),
+    });
+    expect(await validateAgilityToken(host, instance, 'c-1', TOKEN)).toMatchObject({
+      status: 'unavailable',
+      code: 'AB_AGILITY_UNAVAILABLE',
+    });
+  });
+
+  it("Agility's own 403 (not a web page) still says the token's member is refused", async () => {
+    const { host } = services({ override: () => json(403, { error: 'Forbidden' }) });
+    expect(await validateAgilityToken(host, instance, 'c-1', TOKEN)).toMatchObject({
+      status: 'invalid',
+      code: 'AB_AGILITY_AUTH',
+    });
+  });
+
   it('an outage is "unavailable": nothing is concluded about the token', async () => {
     const { host } = services({ override: () => json(503, {}) });
     expect(await validateAgilityToken(host, instance, 'c-1', TOKEN)).toMatchObject({
@@ -200,7 +222,7 @@ describe('services with a validator', () => {
   });
 
   it('a revoked token becomes invalid; an outage leaves the status and records the code', async () => {
-    let mode: 'ok' | 'revoked' | 'down' = 'ok';
+    let mode: 'ok' | 'revoked' | 'down' | 'blocked' = 'ok';
     const { s } = svc({
       override: (req) =>
         req.url.includes('meta.v1')
@@ -209,7 +231,12 @@ describe('services with a validator', () => {
             ? json(401, {})
             : mode === 'down'
               ? json(503, {})
-              : undefined,
+              : mode === 'blocked'
+                ? new Response('<html><head><title>403 Forbidden</title></head></html>', {
+                    status: 403,
+                    headers: { 'content-type': 'text/html' },
+                  })
+                : undefined,
     });
     const inst = await s.instances.create({ label: 'x', baseUrl: FAKE_BASE_URL });
     const c = await s.credentials.create({
@@ -219,6 +246,12 @@ describe('services with a validator', () => {
       token: TOKEN,
     });
     mode = 'down';
+    expect(await s.credentials.validate(c.id)).toMatchObject({
+      validationStatus: 'valid',
+      validationErrorCode: 'AB_AGILITY_UNAVAILABLE',
+    });
+    // A firewall or WAF in front of Agility answering a web page with 403 says nothing about the token (P9-43).
+    mode = 'blocked';
     expect(await s.credentials.validate(c.id)).toMatchObject({
       validationStatus: 'valid',
       validationErrorCode: 'AB_AGILITY_UNAVAILABLE',

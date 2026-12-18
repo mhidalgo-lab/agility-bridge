@@ -263,7 +263,8 @@ storage, no audit table (write outcomes are logged to stderr) and no HTTP layer.
 | Agility response | Error code | Message hint |
 |---|---|---|
 | 401 (24-byte JSON, no `WWW-Authenticate`) | `AB_AGILITY_AUTH` | token invalid or revoked, or for another instance; recreate it from the Agility Applications page |
-| 403 | `AB_AGILITY_AUTH` | the token works but its member lacks the permission |
+| 403 (Agility's own answer, not a web page) | `AB_AGILITY_AUTH` | the token works but its member lacks the permission |
+| 403 with an HTML page (a firewall, WAF or IP allowlist in front of the instance) | `AB_AGILITY_UNAVAILABLE`, not retried | the token was not checked; never marks a credential invalid (P9-43, L-518) |
 | 404 | `AB_NOT_FOUND` | "Not found or not visible with this token" (L-140) |
 | 400 / 405 / other 4xx (`{error, exceptions[]}`) | `AB_AGILITY_ERROR`, Agility's messages as untrusted details | check attribute names and values against the metadata |
 | 429 | `AB_AGILITY_RATE_LIMITED` with `retryAfterSeconds` | tenant quota; wait, narrow the request |
