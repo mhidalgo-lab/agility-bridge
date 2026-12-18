@@ -86,6 +86,22 @@ describe('error mapping (ARCHITECTURE §6.1)', () => {
       /refused this request for this member/,
     ],
     [
+      '403 with a web page (an edge block, not Agility)',
+      () =>
+        new Response('<html>\n<head><title>403 Forbidden</title></head>\n</html>', {
+          status: 403,
+          headers: { 'content-type': 'text/html' },
+        }),
+      'AB_AGILITY_UNAVAILABLE',
+      /something in front of it refused the request/,
+    ],
+    [
+      '403 with an HTML body and no content type',
+      () => new Response('<html><body>Forbidden</body></html>', { status: 403 }),
+      'AB_AGILITY_UNAVAILABLE',
+      /HTTP 403/,
+    ],
+    [
       '404',
       () => new Response('', { status: 404 }),
       'AB_NOT_FOUND',

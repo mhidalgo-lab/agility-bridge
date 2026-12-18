@@ -186,7 +186,7 @@ described in [Output formats](../guide/output-formats.md).
 | `AB_BUDGET_EXHAUSTED` | The per-call request budget ran out |
 | `AB_AGILITY_AUTH` | Agility rejected the token (401: invalid, revoked or missing) |
 | `AB_AGILITY_RATE_LIMITED` | Agility returned 429 (`retryAfterSeconds` included) |
-| `AB_AGILITY_TIMEOUT` / `AB_AGILITY_UNAVAILABLE` | Timeout / 5xx or network failure |
+| `AB_AGILITY_TIMEOUT` / `AB_AGILITY_UNAVAILABLE` | Timeout / 5xx, network failure, or a 403 web page from something in front of Agility |
 | `AB_AGILITY_TLS` | The instance's certificate is not trusted (Workers: HTTP 526 or an opaque fetch error, L-160); the hint points to `AB_CA_FILE` on Node and to the Node/Docker deployment for private CAs |
 | `AB_AGILITY_WRONG_INSTANCE` | Redirect, login page or non-Agility response: check the instance URL |
 | `AB_AGILITY_ERROR` | Other unexpected Agility response. Agility's `{error, exceptions}` text is withheld from the result entirely (it goes to the server log, `agility refused the request`); the agent gets our message and a trusted next-step hint (P6-33, L-333) |

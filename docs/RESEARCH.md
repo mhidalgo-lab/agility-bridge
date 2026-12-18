@@ -310,6 +310,11 @@ The UI shows them as chips under the comment, next to a chip for each mentioned 
   consistency**: not documented. *docs*
 - **URLs**: hosted `https://www{N}.v1host.com/{Instance}/…`; on-premises base URLs are chosen by the customer. TLS, CORS
   and IP allowlist behaviour are not documented. *docs*
+- **Edge 403 (2026-12-18, observed)**: hosted instances sit behind an AWS load balancer (`server: awselb/2.0`). On
+  2026-12-18 it answered every non-browser client (curl, PowerShell, the Worker) with a bare HTML `403 Forbidden` for
+  any `v1host.com` path, token or none, while a browser on the same IP still loaded Agility: a bot or WAF rule, not the
+  token. Agility's own 403 for a member without permission is not documented; this project assumes it is not an HTML
+  page (*unverified*). P9-43 maps the HTML one to `AB_AGILITY_UNAVAILABLE`.
 
 ### 1.8 Events
 

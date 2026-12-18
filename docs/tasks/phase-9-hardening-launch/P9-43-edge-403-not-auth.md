@@ -2,11 +2,11 @@
 id: P9-43
 title: Tell an edge 403 from an Agility permission refusal
 phase: 9
-status: todo
+status: review
 priority: high
 depends_on: []
 adr: ["0015"]
-lessons: []
+lessons: [L-518]
 owner: ""
 ---
 
@@ -34,17 +34,28 @@ reachable from here", never as "your token is bad".
 - Consider whether a WAF challenge (AWS WAF answers 202 with a challenge, or 405) needs the same treatment.
 
 ## Acceptance criteria
-- [ ] HTML 403 → not `AB_AGILITY_AUTH`, not retried, clear hint; Agility's own 403 unchanged (unit tests for both).
-- [ ] Validation against an HTML 403 leaves a `valid` credential `valid` (test), and the check result says why.
-- [ ] Tool results for the edge case carry the new code and hint (output contract, ADR-0015).
-- [ ] Error-code reference and troubleshooting docs updated; `pnpm lint && pnpm typecheck && pnpm test` are green.
-- [ ] New lesson added to `docs/LESSONS-LEARNED.md` (section T, Agility platform behaviours).
+- [x] HTML 403 → not `AB_AGILITY_AUTH`, not retried, clear hint; Agility's own 403 unchanged (unit tests for both).
+- [x] Validation against an HTML 403 leaves a `valid` credential `valid` (test); the check result records
+  `AB_AGILITY_UNAVAILABLE`, not `AB_AGILITY_AUTH`, so the panel no longer sends the owner to replace the token.
+- [x] Tool results for the edge case carry the new code and hint (output contract, ADR-0015).
+- [x] Error-code reference and troubleshooting docs updated; `pnpm lint && pnpm typecheck && pnpm test` are green.
+- [x] New lesson added to `docs/LESSONS-LEARNED.md` (section T, Agility platform behaviours).
 
 ## Security notes
 No access widens: a blocked instance still serves no data. THREAT_MODEL T15 (credential state) wording checked: a
 transient upstream refusal must not flip state. The HTML body stays untrusted and is not echoed (L-333).
 
+## Decisions
+- Reuse `AB_AGILITY_UNAVAILABLE` rather than a new code: it is already transient for validation and does not start the
+  revalidation streak (`revalidateOnAuthErrors`), and clients need no new code. The message and hint name the edge.
+- Not retried: a block does not clear in milliseconds, and retries would only add load.
+- A WAF challenge (202 or 405 with a page) is left as it is: 405 already maps to `AB_AGILITY_ERROR`, and nothing was
+  observed. 401 pages are left out too (Agility's own 401 is a 24-byte JSON).
+- The panel shows the stored code only, so it cannot yet tell an edge block from an outage; a distinct code or a stored
+  reason would, and is left for a follow-up if wanted.
+
 ## Lessons applied
+- L-518 — classify by who answered before reading the status.
 - L-160 — Cloudflare's 526 already gets its own mapping; edge answers deserve the same care.
 
 ## Docs to update
