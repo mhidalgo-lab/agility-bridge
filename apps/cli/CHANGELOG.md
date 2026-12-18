@@ -1,5 +1,21 @@
 # agility-bridge
 
+## 0.10.1
+
+### Patch Changes
+
+- 11651d2: `get_attachment` now returns the text in `structuredContent.content` as well, inside the same untrusted-data envelope as
+  the text block. Clients that show only structured content (Claude Code among them) received the attachment's details
+  and no text. A step is shortened, with a note, when both copies would not fit the response limit, and an attachment
+  with no text says so.
+- Dependency updates since 0.10.0:
+  
+  - `@hono/node-server` 2.1.11 → 2.1.13
+  - `jose` 6.2.19 → 6.3.1 (bundled)
+- f14d45b: A 403 answered with a web page (a firewall, WAF or IP allowlist in front of the Agility instance) is now reported as
+  `AB_AGILITY_UNAVAILABLE` with a hint about the network, not as `AB_AGILITY_AUTH`. It no longer marks a working
+  credential invalid or tells the owner to replace a token that was never checked. Agility's own 403 is unchanged.
+
 ## 0.10.0
 
 ### Minor Changes
