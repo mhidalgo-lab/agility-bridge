@@ -15,8 +15,8 @@
     "runtime": "workers"
   },
   "devDependencies": {
-    "miniflare": "5.20261006.1-alpha",
-    "wrangler": "4.171.0"
+    "miniflare": "5.20261210.0",
+    "wrangler": "4.174.0"
   },
   "dependencies": {
     "@agility-bridge/admin-ui": "workspace:*",
