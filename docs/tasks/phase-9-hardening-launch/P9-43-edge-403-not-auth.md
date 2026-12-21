@@ -2,7 +2,7 @@
 id: P9-43
 title: Tell an edge 403 from an Agility permission refusal
 phase: 9
-status: review
+status: done
 priority: high
 depends_on: []
 adr: ["0015"]
