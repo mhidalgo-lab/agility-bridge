@@ -373,8 +373,8 @@ importers:
         specifier: workspace:*
         version: link:../storage
       '@cloudflare/workers-oauth-provider':
-        specifier: 1.4.2
-        version: 1.4.2
+        specifier: 1.5.0
+        version: 1.5.0
       '@hono/zod-openapi':
         specifier: 1.6.4
         version: 1.6.4(hono@4.13.26)(zod@4.6.7)
@@ -642,8 +642,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-oauth-provider@1.4.2':
-    resolution: {integrity: sha512-ftx1R3/q9QfFE0HkVB0IAKF1cYegd65UPPb1CKMwaTih4K3EJZVEaRxT1x63FEPcOoc0aec3xTKcwVXoCQcWCg==}
+  '@cloudflare/workers-oauth-provider@1.5.0':
+    resolution: {integrity: sha512-XkvUdpCCW0sOPw7r/G4K9b4A0/Sngutp6fAhBa6syfSkch6wczzIXDyHDEq6Mzm+6SQja2Qt/kThPvZ0bDkWRw==}
 
   '@cloudflare/workers-utils@0.61.0':
     resolution: {integrity: sha512-xJaWBTrLAn/umnvegxIrGemY8wUnKQecmHlPKOcvOHMiLrpKklipTK1XbOk2Qzivpx5yZsiDIjAv9uU8TTIJ6Q==}
@@ -2638,7 +2638,7 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261201.1':
     optional: true
 
-  '@cloudflare/workers-oauth-provider@1.4.2': {}
+  '@cloudflare/workers-oauth-provider@1.5.0': {}
 
   '@cloudflare/workers-utils@0.61.0(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(yaml@2.9.1)))':
     dependencies:
