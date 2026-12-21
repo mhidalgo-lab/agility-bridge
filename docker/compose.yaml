@@ -10,7 +10,7 @@
 #   build: { context: .., dockerfile: docker/Dockerfile }
 services:
   agility-bridge:
-    image: ghcr.io/mhidalgo-lab/agility-bridge:0.8.0@sha256:6ecf6d95adf6277f3471d71036d60c440ea4ca9ca637ad250d4a8c7a980d09fd
+    image: ghcr.io/mhidalgo-lab/agility-bridge:0.9.0@sha256:1896bbd45a5f8044a19b739d9a012efb0e8edd963d015dcc289b665cab3ab6bd
     restart: unless-stopped
     read_only: true
     tmpfs:
