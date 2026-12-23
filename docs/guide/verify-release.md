@@ -139,7 +139,7 @@ tested path, and we do not document commands we have not run.
 |---|---|
 | `sha256sum` reports FAILED | A corrupted or replaced download. Download again; if it persists, report it privately ([SECURITY.md](../../SECURITY.md)). |
 | `gh attestation verify` exits non-zero with *no attestations found* | The file is not one the release workflow built (renamed, rebuilt, or a different version). Do not use it. |
-| `verifying with issuer "sigstore.dev"` fails for a release after 0.10.0 | `--signer-repo mhidalgo-lab/bridge-release` is missing (see [Who signs](#verify-a-release)). |
+| `verifying with issuer "sigstore.dev"` fails for a release after 0.10.0 | `--signer-repo mhidalgo-lab/bridge-release` is missing (see "Who signs" above). |
 | The `--signer-workflow` or `--source-ref` check fails | It was built by another workflow or branch than you expect. For a backport, the ref is `refs/heads/release/<x.y>`, not `main`. |
 | The npm integrity differs from the release tarball's | The package on npm is not the one the release built. Do not install it; report it privately. |
 | `HTTP 404` for `--predicate-type https://spdx.dev/...` | The SBOM is CycloneDX, not SPDX; use `https://cyclonedx.org/bom`. |
