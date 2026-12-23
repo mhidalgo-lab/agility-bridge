@@ -14,8 +14,14 @@ Every [GitHub Release](https://github.com/mhidalgo-lab/agility-bridge/releases) 
 | `SHA256SUMS` | Checksums of the files above. |
 | `agility-bridge-<v>.intoto.jsonl` | Sigstore bundle of the build provenance attestation covering the three files above. |
 
-The attestation is created by the release workflow (`.github/workflows/release.yml`) with GitHub OIDC and Sigstore.
-It states which repository, workflow, branch and commit built the files.
+The attestation is created with GitHub OIDC and Sigstore. It states which repository, workflow, branch and commit built
+the files.
+
+**Who signs.** Releases after 0.10.0 are signed by the release workflow the bridge servers share, in
+`mhidalgo-lab/bridge-release`. Add `--signer-repo mhidalgo-lab/bridge-release` to every `gh attestation verify` below:
+without it `gh` expects agility-bridge's own repository to have signed, and fails. `-R` stays: it checks that the files
+were built for agility-bridge. Releases up to 0.10.0 were signed here and verify exactly as written. Newer releases also
+carry `server.json`, covered by the checksums and the attestation.
 
 **`gh attestation verify` prints nothing when its output is not a terminal** (scripts, CI, pipes) and signals success
 only through its exit status (`0`). Check `$?`, or add `--format json` to see the evidence. Below, every `verify` is
@@ -46,6 +52,9 @@ gh attestation verify agility-bridge-0.8.0.tgz -R mhidalgo-lab/agility-bridge \
   --source-ref refs/heads/main --deny-self-hosted-runners --format json \
   | jq '.[0].verificationResult.signature.certificate | {sourceRepositoryRef, sourceRepositoryDigest, buildSignerURI}'
 ```
+
+After 0.10.0 the workflow to pin is `mhidalgo-lab/bridge-release/.github/workflows/release.yml` (instead of
+`--signer-repo`).
 
 `sourceRepositoryDigest` is the commit; it must equal the commit of the release tag (`git ls-remote
 https://github.com/mhidalgo-lab/agility-bridge 'refs/tags/v0.8.0*'`; for an annotated tag use the peeled `^{}` line).
@@ -130,6 +139,7 @@ tested path, and we do not document commands we have not run.
 |---|---|
 | `sha256sum` reports FAILED | A corrupted or replaced download. Download again; if it persists, report it privately ([SECURITY.md](../../SECURITY.md)). |
 | `gh attestation verify` exits non-zero with *no attestations found* | The file is not one the release workflow built (renamed, rebuilt, or a different version). Do not use it. |
+| `verifying with issuer "sigstore.dev"` fails for a release after 0.10.0 | `--signer-repo mhidalgo-lab/bridge-release` is missing (see "Who signs" above). |
 | The `--signer-workflow` or `--source-ref` check fails | It was built by another workflow or branch than you expect. For a backport, the ref is `refs/heads/release/<x.y>`, not `main`. |
 | The npm integrity differs from the release tarball's | The package on npm is not the one the release built. Do not install it; report it privately. |
 | `HTTP 404` for `--predicate-type https://spdx.dev/...` | The SBOM is CycloneDX, not SPDX; use `https://cyclonedx.org/bom`. |

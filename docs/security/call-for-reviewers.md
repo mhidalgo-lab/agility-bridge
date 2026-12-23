@@ -37,7 +37,7 @@ review (see "What we publish").
 
 Also welcome, if time remains: the output shaper and untrusted-data envelope (`packages/core/src/output/`), the Agility
 client and SSRF controls (`packages/core/src/agility/`), the Worker (`apps/worker/`) and the release pipeline
-(`.github/workflows/`, `scripts/release.ts`).
+(`.github/workflows/`, [mhidalgo-lab/bridge-release](https://github.com/mhidalgo-lab/bridge-release)).
 
 ### Questions we would most like answered
 

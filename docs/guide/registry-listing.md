@@ -18,9 +18,9 @@
 
 ## Publishing to the MCP Registry
 
-**Automatic (P9-31).** The `registry` job of `release.yml` lists every release from `main` once the version is live on
-npm: it signs in with GitHub OIDC (no token), skips a version that is already listed and lists nothing from a backport
-branch ([releasing, step 8](../dev/releasing.md#flow)). Nothing to do but approve the `release` environment as usual.
+**Automatic (P9-31).** The release workflow lists every release from `main` once the version is live on npm: it signs in
+with GitHub OIDC (no token), skips a version that is already listed and lists nothing from a backport branch
+([releasing](../dev/releasing.md#flow)). Nothing to do but the usual approvals.
 
 **By hand (owner)**, if the job cannot run (0.9.0, released before P9-31, was listed this way):
 

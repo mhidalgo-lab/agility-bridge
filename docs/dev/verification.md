@@ -131,8 +131,8 @@ marked `<!-- walkthrough: N -->` in `docs/guide/self-hosting.md` and `docs/guide
 fresh `node:24-bookworm` container (digest-pinned) that installs the package packed from the checkout. It substitutes
 only the npm name (→ the tarball), the example instance and public URLs (→ the synthetic Agility and the local server)
 and the `<…-id>` placeholders (→ the ids printed by the previous commands), prints each substitution, and redacts device
-tokens from its output. The CI Docker job runs it on every change; the image itself is covered by
-`scripts/docker-smoke.ts` in the same job.
+tokens from its output. The CI Docker job runs it on every change; the image itself is covered by `pnpm smoke:docker`
+in the release build that job waits for.
 
 | Date | Where | Package | Result |
 |---|---|---|---|

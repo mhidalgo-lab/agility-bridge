@@ -3,12 +3,14 @@
 // set up a workspace through the admin API, call a tool over MCP, and check the refusals and the healthcheck. The
 // synthetic Agility runs in a second container sharing the server's network namespace, so it is on the server's
 // loopback (instance URLs are HTTPS or loopback) on every Docker host, Docker Desktop included.
-//   node --conditions=source scripts/docker-smoke.ts agility-bridge:local
+//   pnpm smoke:docker --image agility-bridge:local      (the default; build it first)
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { generateAdminToken, generateMasterKey } from '../packages/auth/src/index.ts';
 
-const image = process.argv[2] ?? 'agility-bridge:local';
+const at = process.argv.indexOf('--image');
+const image = at === -1 ? 'agility-bridge:local' : (process.argv[at + 1] ?? '');
+if (image === '') throw new Error('usage: pnpm smoke:docker [--image <tag>]');
 const name = `ab-smoke-${process.pid}`;
 const port = 18787;
 const base = `http://127.0.0.1:${port}`;
