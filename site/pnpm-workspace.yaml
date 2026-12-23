@@ -11,3 +11,11 @@ allowBuilds:
 minimumReleaseAgeExclude:
   # Renovate security update: astro@7.4.7
   - astro@7.4.7
+# Security patches for transitive dependencies of svgo 4.1.0, through Astro (remove once svgo depends on css-select 7).
+overrides:
+  # css-select 6 needs domutils 3, which has no fixed release.
+  'css-select@>=6.0.0 <7.0.0': 7.0.0
+  # GHSA-4x64-245j-54h4 (selector injection), GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff (stack overflow).
+  'css-what@>=7.0.0 <8.1.0': 8.1.0
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and four moderate ones (quadratic time and stack overflow on deep nesting).
+  'domutils@>=3.0.0 <4.1.0': 4.1.2
