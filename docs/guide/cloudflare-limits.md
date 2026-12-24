@@ -231,10 +231,11 @@ milliseconds, so a busy machine does not move it. No Cloudflare measurement of t
 
 A non-required CI job runs the benchmark on every pull request, keeps the numbers as an artifact and flags a path
 whose cost, relative to a calibration workload in the same run, more than doubles against
-`scripts/bench/worker-baseline.json`. After an intended change, refresh the baseline with
-`pnpm bench:worker --update`. One run on one machine is noisy (runner speed moves every ratio): the 2026-12-08 baseline
-holds, for each path, the highest ratio of six CI runs (the job's `worker-bench-<sha>` artifacts), so every one of them
-passes (L-512).
+`scripts/bench/worker-baseline.json`. A path's figure is its fastest sample, like the calibration, and a run with a
+flagged path is measured again, up to twice, in a fresh process: only a path over the limit every time fails the job
+(L-519). After an intended change, refresh the baseline with `pnpm bench:worker --update`. One run on one machine is noisy
+(runner speed moves every ratio): the 2026-12-24 baseline holds, for each path, the highest ratio of six CI runs (the job's
+`worker-bench-<sha>` artifacts), so every one of them passes (L-512).
 
 ## Per-tool numbers on a deployed Worker (P9-03)
 
@@ -293,7 +294,7 @@ request `?perf=<tool>:<n>`) while `wrangler tail <name> --format json` writes a 
 ### Regressions
 
 The CI **Worker CPU benchmark** job (not required) flags two things against `scripts/bench/worker-baseline.json`: a path
-whose CPU, relative to the run's calibration, is more than twice its baseline, and **any growth in Agility requests** of any
+whose CPU, relative to the run's calibration, is more than twice its baseline in three measurements, and **any growth in Agility requests** of any
 path, since requests are exact. The deterministic part is also a required unit test (`scripts/test/worker-bench.test.ts`):
 every read tool's cold and warm request counts must equal the baseline and its cold count must not exceed its declared
 cost, so a change that makes a tool send one more request fails the build until the baseline (and the declared cost, if

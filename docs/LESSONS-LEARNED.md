@@ -41,7 +41,7 @@ How to use it:
 | [O. Caching, quotas and budgets](#o-caching-quotas-and-budgets) | L-113 – L-116, L-327, L-350, L-365, L-413, L-414, L-415, L-416, L-448 – L-452, L-457, L-461, L-462, L-473, L-474, L-475, L-492 |
 | [P. Observability and logging](#p-observability-and-logging) | L-117 – L-120, L-165, L-238, L-240, L-269, L-330, L-453, L-467, L-468, L-469, L-508, L-514 |
 | [Q. Testing, evals and live verification](#q-testing-evals-and-live-verification) | L-121 – L-126, L-159, L-166, L-174, L-178, L-215 – L-217, L-274, L-298, L-299, L-309 – L-312, L-321, L-322, L-329, L-331, L-332, L-334, L-380 – L-382, L-446, L-483, L-484, L-485, L-493, L-505, L-516, L-517 |
-| [R. CI, release and supply chain](#r-ci-release-and-supply-chain) | L-127 – L-132, L-157, L-497, L-498, L-499 – L-503, L-510 – L-513 |
+| [R. CI, release and supply chain](#r-ci-release-and-supply-chain) | L-127 – L-132, L-157, L-497, L-498, L-499 – L-503, L-510 – L-513, L-519 |
 | [S. Documentation and configuration](#s-documentation-and-configuration) | L-133 – L-136, L-241, L-402, L-495, L-496 |
 | [T. Agility platform behaviours](#t-agility-platform-behaviours) | L-137 – L-149, L-162, L-163, L-276 – L-279, L-283, L-284 – L-287, L-297, L-335, L-506, L-507, L-518 |
 | [Top 20](#top-20) | the lessons that save the most time |
@@ -2318,6 +2318,17 @@ the day before spanned 1.6 to 3.3 ms. Sub-millisecond paths swing further (`tool
 single-flight row once 11× its median), so even a median of six runs fails half of them. The baseline holds the highest
 ratio of six CI runs' `worker-bench-<sha>` artifacts per path, checked so each of those runs passes (2026-12-08).
 *Applied in:* `scripts/bench/worker-baseline.json`, `docs/guide/cloudflare-limits.md`.
+
+**L-519 — A benchmark gate compares fastest samples and measures a flagged path again before it fails.**
+The Worker CPU benchmark failed 4 of 31 CI runs (2026-12-21 to 2026-12-23), each on one path and on unchanged code, twice
+on `main`: `shared tier set and get, 8 KB` read 0.57×, 0.83× and 3.20× calibration against a usual 0.23×, and
+`get_asset_history` once 1.27× against 0.50×. That row is 15 samples of about 0.5 ms, some 10 ms in all, timed with
+`process.cpuUsage()`, which counts V8's background threads too, so one burst covers most samples and moves the median; the
+calibration already used its minimum. Locally the row's median spread 1.9× over 13 runs and its minimum 1.4×. The cause of
+the 3.20× spike itself was not reproduced. Now every path keeps its fastest sample, and a flagged run is measured again up
+to twice. The repeat runs in a fresh process: in the same one V8 has already optimised the code (`tools/list` fell from
+0.72× to 0.41× over three passes), which would hide a real slowdown. Raising the limit instead would have needed 14×.
+*Applied in:* `scripts/worker-bench.ts` (`fastest`, `settle`), `scripts/test/worker-bench.test.ts`, L-512.
 
 **L-513 — A registry login that names you does not prove you own the organization: check the namespace grant.**
 The registry-listing guide said to sign in to the MCP Registry with `mcp-publisher login github`. That browser login

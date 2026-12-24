@@ -2,7 +2,15 @@
 // The CPU regression check of scripts/worker-bench.ts (P3-10).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type BenchResult, catalogPaths, median, regressions, requestRegressions } from '../worker-bench.ts';
+import {
+  type BenchResult,
+  catalogPaths,
+  fastest,
+  lower,
+  regressions,
+  requestRegressions,
+  settle,
+} from '../worker-bench.ts';
 
 const baseline = JSON.parse(
   readFileSync(new URL('../bench/worker-baseline.json', import.meta.url), 'utf8'),
@@ -39,7 +47,6 @@ describe('worker-bench regressions', () => {
       expect.arrayContaining(['cold: boot', 'warm: tools/list', 'warm: search_work_items']),
     );
     expect(baseline.requests['search_work_items']).toBeGreaterThan(0);
-    expect(median([3, 1, 2])).toBe(2);
   });
 
   it('the baseline covers the panel: first and warm requests, none of them reaching Agility', () => {
@@ -63,6 +70,49 @@ describe('worker-bench regressions', () => {
       },
     };
     expect(regressions(slowed, baseline)).toHaveLength(1);
+  });
+});
+
+describe('measuring again (L-519)', () => {
+  const PATH = 'phase 8: shared tier set and get, 8 KB';
+  const at = (factor: number): BenchResult => ({
+    ...baseline,
+    ms: { ...baseline.ms, [PATH]: (baseline.ms[PATH] as number) * factor },
+    relative: { ...baseline.relative, [PATH]: (baseline.relative[PATH] as number) * factor },
+  });
+  /** `settle` over a fixed list of later measurements, with the number it used. */
+  const run = async (first: BenchResult, later: BenchResult[]) => {
+    let used = 0;
+    const result = await settle(first, baseline, async () => later[used++] as BenchResult, later.length);
+    return { flagged: regressions(result, baseline), used };
+  };
+
+  it('takes the fastest sample, so a burst over most samples does not move the figure', () => {
+    expect(fastest([7.9, 8.1, 0.5, 7.7])).toBe(0.5);
+    expect(fastest([])).toBe(0);
+  });
+
+  it('does not measure again when nothing is flagged', async () => {
+    expect(await run(at(1.5), [at(1)])).toEqual({ flagged: [], used: 0 });
+  });
+
+  it('clears a spike that a later measurement does not show', async () => {
+    expect(await run(at(14), [at(14), at(1)])).toEqual({ flagged: [], used: 2 });
+    expect(await run(at(14), [at(1), at(1)])).toEqual({ flagged: [], used: 1 });
+  });
+
+  it('still flags a slowdown that every measurement shows', async () => {
+    const { flagged, used } = await run(at(3), [at(3.2), at(2.5)]);
+    expect(used).toBe(2);
+    expect(flagged).toEqual([expect.stringContaining(PATH)]);
+  });
+
+  it('keeps ms and ratio of a path from the same measurement, and the requests of the first', () => {
+    const merged = lower(at(3), { ...at(2), requests: {} });
+    expect(merged.relative[PATH]).toBe(at(2).relative[PATH]);
+    expect(merged.ms[PATH]).toBe(at(2).ms[PATH]);
+    expect(merged.requests).toEqual(baseline.requests);
+    expect(lower(at(1), at(2))).toEqual(at(1));
   });
 });
 

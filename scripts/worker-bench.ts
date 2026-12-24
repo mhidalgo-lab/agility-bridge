@@ -2,7 +2,7 @@
 // CPU of the Worker's code paths (P3-10, L-020, L-097), measured in Node (the same V8 as workerd, P0-09): the cold boot
 // in fresh child processes, and warm MCP calls with request isolation against Agility-shaped fake responses. Costs are
 // also given as multiples of a calibration workload measured in the same run, so runners of different speed compare;
-// a path whose relative cost grows past 2× its baseline is flagged.
+// a path whose relative cost grows past 2× its baseline is measured again, and flagged when it stays there.
 // The panel (P4-14): the first signed-in /admin request of a fresh process (lazy import and build, P3-14) and warm pages
 // with a session (overview, a list, the audit page, an asset, a form POST through the in-process admin API).
 // Phase 6 tools (P6-39): get_sprint, get_asset_history, get_portfolio_tree and sprint_health on a cold isolate (a new
@@ -26,6 +26,8 @@ import type { MetadataStore } from '../packages/core/src/index.ts';
 
 const BASELINE = fileURLToPath(new URL('./bench/worker-baseline.json', import.meta.url));
 const THRESHOLD = 2;
+/** Times a run with a flagged path is measured again before it fails (L-519). */
+const RETRIES = 2;
 
 const cpu = () => {
   const u = process.cpuUsage();
@@ -49,14 +51,18 @@ export function calibrate(): number {
   return Math.min(...samples);
 }
 
-export function median(xs: readonly number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length === 0 ? 0 : (s[Math.floor((s.length - 1) / 2)] as number);
+/**
+ * The figure of a path: its fastest sample, like the calibration. A short path's samples fit in a few milliseconds, so
+ * one burst of background work moves their median (3.20× against 0.22× on unchanged code, L-519); a real slowdown
+ * raises the fastest sample too.
+ */
+export function fastest(xs: readonly number[]): number {
+  return xs.length === 0 ? 0 : Math.min(...xs);
 }
 
 export interface BenchResult {
   readonly calibrationMs: number;
-  /** CPU ms per path: the median of warm calls; the fastest cold boot. */
+  /** CPU ms per path: the fastest warm call; the fastest cold boot. */
   readonly ms: Record<string, number>;
   /** Cost relative to the calibration workload. */
   readonly relative: Record<string, number>;
@@ -79,6 +85,35 @@ export function regressions(current: BenchResult, baseline: BenchResult, thresho
       ([path, v]) =>
         `${path}: ${v.toFixed(2)}× calibration, baseline ${baseline.relative[path]?.toFixed(2)}×`,
     );
+}
+
+/** Two measurements of the same code: each path keeps the one with the lower relative cost. Requests are exact: `a`'s. */
+export function lower(a: BenchResult, b: BenchResult): BenchResult {
+  const ms = { ...a.ms };
+  const relative = { ...a.relative };
+  for (const [path, v] of Object.entries(b.relative)) {
+    if (v >= (relative[path] ?? Number.POSITIVE_INFINITY)) continue;
+    relative[path] = v;
+    ms[path] = b.ms[path] as number;
+  }
+  return { ...a, ms, relative };
+}
+
+/** Measures again, up to `retries` times, while a path is flagged: noise clears, a regression stays. */
+export async function settle(
+  first: BenchResult,
+  baseline: BenchResult,
+  again: () => Promise<BenchResult>,
+  retries = RETRIES,
+): Promise<BenchResult> {
+  let result = first;
+  for (let i = 0; i < retries; i++) {
+    const flagged = regressions(result, baseline);
+    if (flagged.length === 0) break;
+    console.error(`measuring again (${i + 1} of ${retries}): ${flagged.join('; ')}`);
+    result = lower(result, await again());
+  }
+  return result;
 }
 
 /** Paths that make more Agility requests than the baseline (P9-03): deterministic, so any growth is flagged. */
@@ -173,7 +208,7 @@ async function warmCalls(): Promise<{ ms: Record<string, number>; requests: Reco
       const call = w.toolCalls[before];
       if (call !== undefined) requests[name] = call.requestsUsed;
     }
-    ms[name] = median(samples);
+    ms[name] = fastest(samples);
   }
   return { ms, requests };
 }
@@ -231,7 +266,7 @@ async function cachePaths(): Promise<{ ms: Record<string, number>; requests: Rec
       const call = w.toolCalls[before];
       if (call !== undefined) requests[name] = call.requestsUsed;
     }
-    ms[`warm: ${name}`] = median(samples);
+    ms[`warm: ${name}`] = fastest(samples);
   }
   return { ms, requests };
 }
@@ -297,7 +332,7 @@ async function metadataPaths(): Promise<{ ms: Record<string, number>; requests: 
         samples.push(r.spent);
         n = r.requests;
       }
-      ms[path] = median(samples);
+      ms[path] = fastest(samples);
       requests[path] = n;
     }
   }
@@ -306,7 +341,7 @@ async function metadataPaths(): Promise<{ ms: Record<string, number>; requests: 
 
 /**
  * Every read tool at its worst-case fixture (P9-03, L-114): Agility requests on a cold metadata cache and on a warm one,
- * beside the declared cost; with `timing`, the median CPU of a warm call. Requests are deterministic, so a test pins
+ * beside the declared cost; with `timing`, the CPU of the fastest warm call. Requests are deterministic, so a test pins
  * them (`scripts/test/perf-baseline.test.ts`); CPU is compared as a ratio to the calibration like the other paths.
  */
 export async function catalogPaths(timing = true): Promise<{
@@ -358,7 +393,7 @@ export async function catalogPaths(timing = true): Promise<{
     for (let i = 0; i < 3; i++) await call(primed);
     const samples: number[] = [];
     for (let i = 0; i < 9; i++) samples.push((await call(primed)).spent);
-    ms[`tool warm: ${name}`] = median(samples);
+    ms[`tool warm: ${name}`] = fastest(samples);
   }
   return { ms, requests, declared };
 }
@@ -478,7 +513,7 @@ export async function writePaths(): Promise<{
       spentRequests = w.calls.length - before;
       spentOps = ops;
     }
-    ms[names[kind]] = median(samples.slice(2));
+    ms[names[kind]] = fastest(samples.slice(2));
     requests[names[kind]] = spentRequests;
     storage[names[kind]] = spentOps;
   };
@@ -563,7 +598,7 @@ async function warmPanel(): Promise<{ ms: Record<string, number>; requests: Reco
       samples.push(cpu() - t);
       if (res.status >= 400) throw new Error(`${name} answered ${res.status}`);
     }
-    ms[name] = median(samples);
+    ms[name] = fastest(samples);
     requests[name] = (e.s.w.fake.calls.length - before) / 25;
   }
   return { ms, requests };
@@ -638,7 +673,7 @@ async function warmApprovals(): Promise<Record<string, number>> {
       samples.push(cpu() - t);
       if (res.status >= 400) throw new Error(`${name} answered ${res.status}`);
     }
-    ms[name] = median(samples.slice(3));
+    ms[name] = fastest(samples.slice(3));
   };
   await time('admin: approval page (view)', () => get(view.path));
   await time('admin: approvals list', () => get('/admin/approve'));
@@ -722,7 +757,7 @@ async function phase8Paths(): Promise<{
       const call = w?.toolCalls[before];
       if (call !== undefined) requests[name] = call.requestsUsed;
     }
-    ms[name] = median(times);
+    ms[name] = fastest(times);
   };
   const text = async (res: Response) => {
     const body = await res.text();
@@ -855,8 +890,8 @@ async function phase8Paths(): Promise<{
         pollSamples.push(end - mid);
       }
     }
-    ms['phase 8: task create (handle and sealed record)'] = median(createSamples);
-    ms['phase 8: task first poll (runs the report)'] = median(pollSamples);
+    ms['phase 8: task create (handle and sealed record)'] = fastest(createSamples);
+    ms['phase 8: task first poll (runs the report)'] = fastest(pollSamples);
   }
 
   // Telemetry (P8-07, P8-43): the same read with it off, on with one flush per call (Workers before batching) and on with
@@ -991,12 +1026,9 @@ async function phase8Paths(): Promise<{
   return { ms, requests, storage };
 }
 
-async function main(argv: readonly string[]): Promise<number> {
-  if (argv[0] === '--child-cold') return coldBoot();
-  if (argv[0] === '--child-panel') return coldPanel();
+/** One measurement of every path. */
+async function measureAll(): Promise<BenchResult> {
   const self = fileURLToPath(import.meta.url);
-  // The panel is JSX, which Node cannot run from source: build its bundle (what the Worker bundles) first.
-  execFileSync('pnpm', ['--filter', '@agility-bridge/admin-ui', 'build'], { stdio: 'ignore' });
   // Fastest of several fresh processes, like the calibration (medians of 5 swung 22-63× between CI runs).
   const cold = Array.from(
     { length: 9 },
@@ -1044,7 +1076,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const relative = Object.fromEntries(
     Object.entries(ms).map(([k, v]) => [k, Number((v / calibrationMs).toFixed(3))]),
   );
-  const result: BenchResult = {
+  return {
     calibrationMs,
     ms,
     relative,
@@ -1060,13 +1092,39 @@ async function main(argv: readonly string[]): Promise<number> {
     storage: { ...writes.storage, ...phase8.storage },
     declared: catalog.declared,
   };
-  console.log(JSON.stringify(result, null, 2));
+}
+
+/** The same in a fresh process: a repeat in this one runs on code V8 already optimised, which would hide a slowdown. */
+function measureFresh(): BenchResult {
+  const self = fileURLToPath(import.meta.url);
+  return JSON.parse(
+    execFileSync(process.execPath, ['--conditions=source', self, '--child-all'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }),
+  ) as BenchResult;
+}
+
+async function main(argv: readonly string[]): Promise<number> {
+  if (argv[0] === '--child-cold') return coldBoot();
+  if (argv[0] === '--child-panel') return coldPanel();
+  if (argv[0] === '--child-all') {
+    console.log(JSON.stringify(await measureAll()));
+    return 0;
+  }
+  // The panel is JSX, which Node cannot run from source: build its bundle (what the Worker bundles) first.
+  execFileSync('pnpm', ['--filter', '@agility-bridge/admin-ui', 'build'], { stdio: 'ignore' });
+  const first = await measureAll();
   if (argv.includes('--update')) {
+    const result = first;
+    console.log(JSON.stringify(result, null, 2));
     writeFileSync(BASELINE, `${JSON.stringify(result, null, 2)}\n`);
     console.error(`baseline written: ${BASELINE}`);
     return 0;
   }
   const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')) as BenchResult;
+  const result = await settle(first, baseline, async () => measureFresh());
+  console.log(JSON.stringify(result, null, 2));
   const flagged = regressions(result, baseline);
   for (const f of flagged) console.error(`::warning::CPU regression ${f}`);
   const grown = requestRegressions(result, baseline);
