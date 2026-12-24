@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # P9-45: the weekly run and manual runs cover the macOS/Windows matrix outside pull requests.
+  schedule:
+    - cron: '47 4 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,8 +45,11 @@ jobs:
       - run: pnpm build
 
   # The CLI and the node:sqlite adapter on the other OSes the CLI supports (L-104). harden-runner supports Linux only.
+  # P9-45: not on pull requests. macOS runners are scarce; the job sat queued for up to 18 minutes and failed without
+  # starting. Pushes to main, the weekly run and manual runs cover it.
   os:
     name: SQLite and CLI (${{ matrix.os }}, Node 24)
+    if: github.event_name != 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:

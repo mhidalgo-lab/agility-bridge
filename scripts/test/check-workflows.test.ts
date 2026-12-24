@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { checkWorkflow, downloads, findViolations } from '../check-workflows.ts';
 
 const HARDEN = 'step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1';
@@ -114,5 +116,15 @@ describe('checkWorkflow', () => {
 describe('repository workflows', () => {
   it('pass every rule', () => {
     expect(findViolations(fileURLToPath(new URL('../../.github/workflows/', import.meta.url)))).toEqual([]);
+  });
+
+  it('run the macOS/Windows matrix on pushes to main, weekly and on demand, never on pull requests (P9-45)', () => {
+    const ci = parse(readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8')) as {
+      on: Record<string, unknown>;
+      jobs: Record<string, { if?: string; strategy?: { matrix?: { os?: string[] } } }>;
+    };
+    expect(Object.keys(ci.on).sort()).toEqual(['pull_request', 'push', 'schedule', 'workflow_dispatch']);
+    expect(ci.jobs['os']?.strategy?.matrix?.os).toEqual(['macos-latest', 'windows-latest']);
+    expect(ci.jobs['os']?.if).toBe("github.event_name != 'pull_request'");
   });
 });
