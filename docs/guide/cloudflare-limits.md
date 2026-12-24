@@ -234,7 +234,7 @@ whose cost, relative to a calibration workload in the same run, more than double
 `scripts/bench/worker-baseline.json`. A path's figure is its fastest sample, like the calibration, and a run with a
 flagged path is measured again, up to twice, in a fresh process: only a path over the limit every time fails the job
 (L-519). After an intended change, refresh the baseline with `pnpm bench:worker --update`. One run on one machine is noisy
-(runner speed moves every ratio): the baseline holds, for each path, the highest ratio of six CI runs (the job's
+(runner speed moves every ratio): the 2026-12-24 baseline holds, for each path, the highest ratio of six CI runs (the job's
 `worker-bench-<sha>` artifacts), so every one of them passes (L-512).
 
 ## Per-tool numbers on a deployed Worker (P9-03)
