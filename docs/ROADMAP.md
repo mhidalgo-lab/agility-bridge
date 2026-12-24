@@ -445,4 +445,5 @@ Status lives in each task file.
 | P9-42 | [Return pictures embedded in PDF attachments as image blocks](tasks/phase-9-hardening-launch/P9-42-pdf-pictures.md) | medium | P9-41 | todo |
 | P9-43 | [Tell an edge 403 from an Agility permission refusal](tasks/phase-9-hardening-launch/P9-43-edge-403-not-auth.md) | high | — | done |
 | P9-44 | [Release through the workflow the bridge servers share](tasks/phase-9-hardening-launch/P9-44-shared-release.md) | medium | — | review |
+| P9-45 | [Run the macOS/Windows matrix outside pull requests](tasks/phase-9-hardening-launch/P9-45-os-matrix-off-prs.md) | medium | — | review |
 <!-- tasks:end -->

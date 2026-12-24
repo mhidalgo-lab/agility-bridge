@@ -45,8 +45,8 @@ From `.github/workflows/ci.yml` (P2-11, required since 2026-10-22, D-25):
 
 - `Docker image (build, smoke test, scan)`
 
-To be added when its job exists: `Authorization suite` (P2-12). The macOS and Windows jobs (`SQLite and CLI (…)`) run on every PR but are not
-required, as in relic-bridge.
+To be added when its job exists: `Authorization suite` (P2-12). The macOS and Windows jobs (`SQLite and CLI (…)`) run on pushes to `main`,
+weekly and on demand, not on PRs, and are not required, as in relic-bridge (P9-45).
 
 ## Code security
 

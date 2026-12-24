@@ -89,8 +89,9 @@ Optional but recommended: install [gitleaks](https://github.com/gitleaks/gitleak
 staged changes for secrets (CI always scans). A test that needs a secret-shaped value uses an obviously fake one; the
 only allowlisted place for realistic fakes is `scripts/test/fixtures/secrets/`.
 
-`SQLite and CLI (macos-latest / windows-latest, Node 24)` also runs on every PR (node:sqlite and the CLI on the other
-operating systems) but is not required.
+`SQLite and CLI (macos-latest / windows-latest, Node 24)` (node:sqlite and the CLI on the other operating systems) does not
+run on PRs, because macOS runners are scarce: it runs on pushes to `main`, weekly and on demand (P9-45). For a change that
+depends on the operating system, run it on your branch first: `gh workflow run ci.yml --ref <branch>`.
 
 ### Workflow security rules
 
