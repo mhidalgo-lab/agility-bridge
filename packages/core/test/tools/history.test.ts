@@ -144,8 +144,9 @@ function world(): NonNullable<FakeAgilityOptions['assets']> {
   };
 }
 
-function setup(options: { poisoned?: boolean } = {}, over: Partial<ToolContext> = {}) {
+function setup(options: { poisoned?: boolean; versions?: unknown[] } = {}, over: Partial<ToolContext> = {}) {
   const all = histories(options.poisoned);
+  if (options.versions !== undefined) all['Story:1001'] = options.versions;
   const hist: string[] = [];
   const fake = new FakeAgility({
     meta: SNAPSHOT,
@@ -222,6 +223,42 @@ describe('get_asset_history', () => {
     ]);
     expect(text(r)).toContain('first version');
     expect(JSON.stringify(r)).not.toContain('Other');
+    expect(s(r)).not.toHaveProperty('partial');
+  });
+
+  const estimates = (rows: Array<[string | null, number]>) =>
+    rows.map(([at, Estimate], i) => version('Story:1001', 5001 + i, at, { Estimate }));
+
+  it('is partial when a version has no usable timestamp, even if every row fits (P9-46)', async () => {
+    const { ctx } = setup({
+      versions: estimates([
+        ['2026-10-10T00:00:00Z', 1],
+        [null, 2],
+        ['2026-10-12T00:00:00Z', 3],
+      ]),
+    });
+    const r = await call(getAssetHistory, ctx(), { asset: 'B-01001', fields: ['Estimate'] });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(s(r)).toMatchObject({ partial: true, versions: { total: 3, undated: 1 } });
+    expect(s(r)).not.toHaveProperty('truncated');
+  });
+
+  it('is partial when old versions are dropped, and never shows the oldest kept one as the first (P9-46)', async () => {
+    const { ctx } = setup(
+      {
+        versions: estimates([
+          ...Array.from({ length: 5_010 }, (): [string, number] => ['2026-10-19T00:00:00Z', 1]),
+          ['2026-10-20T00:00:00Z', 3],
+        ]),
+      },
+      { limits: { ...DEFAULT_LIMITS, maxResponseBytes: 8 * 1024 * 1024 } },
+    );
+    const r = await call(getAssetHistory, ctx(), { asset: 'B-01001', fields: ['Estimate'] });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(s(r)).toMatchObject({ partial: true, versions: { total: 5_011, notRead: 11 } });
+    expect(s(r)).not.toHaveProperty('truncated');
+    expect(s(r).items.map((i) => [i['version'], i['from'], i['to']])).toEqual([[5_011, 1, 3]]);
+    expect(text(r)).not.toContain('includes the first version');
   });
 
   it('limits the rows and says so; windows are half-open', async () => {

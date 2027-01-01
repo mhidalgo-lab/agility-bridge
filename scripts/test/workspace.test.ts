@@ -23,6 +23,19 @@ function manifests(): Array<{ path: string; pkg: Manifest }> {
   return paths.map((path) => ({ path, pkg: JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as Manifest }));
 }
 
+describe('script entry points', () => {
+  it('never compare process.argv[1] with a URL path, which fails on Windows and with spaces (P9-47)', () => {
+    const files = readdirSync(join(ROOT, 'scripts'), { recursive: true, encoding: 'utf8' }).filter(
+      (f) => f.endsWith('.ts') && !f.startsWith('test'),
+    );
+    expect(files.length).toBeGreaterThan(20);
+    const wrong = files.filter((f) =>
+      /process\.argv\[1\]\s*[!=]==\s*new URL\(/.test(readFileSync(join(ROOT, 'scripts', f), 'utf8')),
+    );
+    expect(wrong).toEqual([]);
+  });
+});
+
 describe('workspace packages', () => {
   it('publishes only the agility-bridge CLI', () => {
     const publishable = manifests()

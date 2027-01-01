@@ -233,7 +233,7 @@ export const getAssetHistory: ToolDefinition = defineTool({
     const { list: all, cut } = versions(res.data, target.oid, keys, atKey);
     if (cut > 0)
       notes.push(
-        `Only the most recent ${MAX_VERSIONS} versions of this asset were read; ${cut} older ones are missing, so the oldest rows may lack their "from".`,
+        `Only the most recent ${MAX_VERSIONS} versions of this asset were read; ${cut} older ones are missing, so this is not the whole history. The oldest version read is only the starting point: its own changes are not shown.`,
       );
     if (all.length === 0) notes.push('Agility returned no history versions for this asset.');
 
@@ -250,7 +250,8 @@ export const getAssetHistory: ToolDefinition = defineTool({
         let changed = 0;
         for (const [field, value] of v.values) {
           const before = previous?.values.get(field) ?? null;
-          if (previous === undefined ? empty(value) : same(before, value)) continue;
+          // The oldest version kept after a cut is not the first one: its values are a baseline, not changes (P9-46).
+          if (previous === undefined ? cut > 0 || empty(value) : same(before, value)) continue;
           changed++;
           changes.push({
             field,
@@ -258,7 +259,7 @@ export const getAssetHistory: ToolDefinition = defineTool({
             ...(v.by === undefined ? {} : { changedBy: v.by }),
             ...(previous === undefined ? {} : { from: display(field, target.assetType, before) }),
             to: display(field, target.assetType, value),
-            version: i + 1,
+            version: cut + i + 1,
           });
         }
         if (changed === 0) quiet++;
@@ -271,7 +272,7 @@ export const getAssetHistory: ToolDefinition = defineTool({
       );
     if (quiet > 0) notes.push(`${quiet} versions in the window changed none of the followed attributes.`);
     const firstAt = all[0]?.at;
-    if (firstAt !== undefined && firstAt >= since && firstAt < until)
+    if (cut === 0 && firstAt !== undefined && firstAt >= since && firstAt < until)
       notes.push('The window includes the first version: its rows show initial values (no "from").');
     // Newest version first; the fields of one version keep the order they were asked for.
     const ordered = [...changes].sort((a, b) => b.version - a.version);
@@ -284,17 +285,20 @@ export const getAssetHistory: ToolDefinition = defineTool({
       to: c.to,
       version: c.version,
     }));
+    const total = all.length + cut;
     const out = shapeList(ctx, {
       summary: [
         `${changes.length} change${changes.length === 1 ? '' : 's'} on ${target.assetType} `,
         untrusted(target.number ?? target.oid),
-        ` between ${window.since} and ${window.until} (${inWindow} of ${all.length} versions in the window), newest first.`,
+        ` between ${window.since} and ${window.until} (${inWindow} of ${total} versions in the window), newest first.`,
       ],
       notes: [...notes, 'Source: the authoritative Agility history (Hist), not the activity stream.'],
       source: 'asset history',
       rows,
       columns: ['changedAt', 'changedBy', 'field', 'from', 'to', 'version'],
       hasMore: ordered.length > shown.length,
+      // Versions that were not read or cannot be placed in time may hold changes that are missing here (L-520).
+      partial: cut > 0 || unstamped > 0,
       ...(input.format === undefined ? {} : { format: input.format }),
       meta: { endpoint: 'rest-1.v1/Hist', window },
     });
@@ -308,7 +312,12 @@ export const getAssetHistory: ToolDefinition = defineTool({
           ...(target.number === undefined ? {} : { number: target.number }),
         },
         window: { ...window },
-        versions: { total: all.length, inWindow },
+        versions: {
+          total,
+          inWindow,
+          ...(cut > 0 ? { notRead: cut } : {}),
+          ...(unstamped > 0 ? { undated: unstamped } : {}),
+        },
       },
     };
   },

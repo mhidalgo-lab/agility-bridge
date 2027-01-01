@@ -92,4 +92,4 @@ ${coldRows.join('\n')}
 `;
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) writeFileSync(OUT, render());
+if (import.meta.main) writeFileSync(OUT, render());
