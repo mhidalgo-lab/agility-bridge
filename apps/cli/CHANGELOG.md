@@ -1,5 +1,27 @@
 # agility-bridge
 
+## 0.11.0
+
+### Minor Changes
+
+- 71c2b4e: Security: `get_embedded_image` no longer fetches an image pasted into a description or acceptance criteria when the
+  workspace is limited to some Agility projects and uses a **shared** credential. The text of an item could name an image of
+  a project outside the workspace. **After upgrading**, turn on *Pasted images with a shared credential* in the workspace's
+  limits (`sharedCredentialImages`) to keep these images, if the shared Agility member sees no project outside the workspace.
+  Personal credentials, local stdio and images attached to comments are not affected.
+
+### Patch Changes
+
+- Dependency updates since 0.10.1:
+  
+  - `@hono/zod-openapi` 1.6.4 → 1.7.0 (bundled)
+  - `hono` 4.13.27 → 4.13.28
+- da30e5f: `quality_scan` and `get_asset_history` no longer look complete when something was left out. `quality_scan` says so when
+  stories and defects together exceed the 50 items it lists, `scanned` and `levels` now count every item scored, and it reads
+  as much text as `work_item_quality` (20,000 characters instead of 4,000), so both give the same score.
+  `get_asset_history` sets `partial` when versions were not read or have no usable timestamp, and no longer shows the oldest
+  version it kept as the first one.
+
 ## 0.10.1
 
 ### Patch Changes

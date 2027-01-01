@@ -4,7 +4,7 @@
     "agility": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "agility-bridge@0.10.1"]
+      "args": ["-y", "agility-bridge@0.11.0"]
     }
   }
 }
