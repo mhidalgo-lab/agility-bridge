@@ -1,8 +1,9 @@
 # Architecture
 
-> Status: **design draft** (2026-10-16). Decisions are recorded in [`adr/`](adr/); platform facts are in
-> [`RESEARCH.md`](RESEARCH.md); the rules learned the hard way are in [`LESSONS-LEARNED.md`](LESSONS-LEARNED.md).
-> Nothing here is implemented yet; section numbers are referenced by tasks.
+> Status: **built** (design of 2026-10-16, implemented in Phases 1 to 8). This page explains the design; where a detail
+> differs, the generated references ([tools](reference/tools.md), [CLI](reference/cli.md)) and the code are current.
+> Decisions are recorded in [`adr/`](adr/); platform facts are in [`RESEARCH.md`](RESEARCH.md); the rules learned the hard
+> way are in [`LESSONS-LEARNED.md`](LESSONS-LEARNED.md). Section numbers are referenced by tasks.
 
 ## 1. Goals and non-goals
 
