@@ -9,6 +9,7 @@ import {
   DEFAULT_LIMITS,
   type FetchLike,
   MetadataService,
+  Secret,
   type ToolContext,
   type ToolDefinition,
 } from '../../src/index.ts';
@@ -18,6 +19,7 @@ import {
   commentImageMarkers,
   commentImages,
   getEmbeddedImage,
+  pastedImageNeedsConsent,
   sniffImageType,
 } from '../../src/tools/collaboration/images.ts';
 import { getWorkItem } from '../../src/tools/work/get-item.ts';
@@ -457,5 +459,62 @@ describe('image source rules', () => {
     expect(sniffImageType(new TextEncoder().encode('GIF89a..'))).toBe('image/gif');
     expect(sniffImageType(new TextEncoder().encode('RIFF....WEBPVP8 '))).toBe('image/webp');
     expect(sniffImageType(new TextEncoder().encode('<svg xmlns='))).toBeUndefined();
+  });
+});
+
+describe('get_embedded_image: pasted images with a shared credential (D-373, T3)', () => {
+  const shared = { credential: { id: 'c-shared', kind: 'shared' as const, token: new Secret('synthetic') } };
+  const pasted = { asset: 'B-01001', image: 1 };
+
+  it('refuses before any image request when the request is limited to some projects', async () => {
+    const { ctx, images } = setup();
+    const r = await call(getEmbeddedImage, ctx({ imageDownload: true }, shared), pasted);
+    expect(r['isError']).toBe(true);
+    expect(code(r)).toBe('AB_TOOL_DISABLED');
+    expect(content(r).some((b) => b.type === 'image')).toBe(false);
+    expect(images).toEqual([]);
+  });
+
+  it('reads it when an administrator accepted it, with a personal credential, or without a project limit', async () => {
+    const cases: Array<[Partial<ToolContext['limits']>, Partial<ToolContext>]> = [
+      [{ imageDownload: true, sharedCredentialImages: true }, shared],
+      [{ imageDownload: true }, {}],
+      [{ imageDownload: true }, { ...shared, projects: { allowed: [], includeChildren: true } }],
+    ];
+    for (const [limits, over] of cases) {
+      const { ctx, images } = setup();
+      const r = await call(getEmbeddedImage, ctx(limits, over), pasted);
+      expect(r['isError'], text(r)).toBeUndefined();
+      expect(images).toHaveLength(1);
+    }
+  });
+
+  it('accepting it does not turn image download on', async () => {
+    const { ctx, fake } = setup();
+    const r = await call(getEmbeddedImage, ctx({ sharedCredentialImages: true }, shared), pasted);
+    expect(code(r)).toBe('AB_TOOL_DISABLED');
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  it('still reads an image attached to a comment: Agility itself ties it to the comment', async () => {
+    const { ctx, images } = setup();
+    const r = await call(getEmbeddedImage, ctx({ imageDownload: true }, shared), {
+      asset: 'B-01001',
+      image: 1,
+      field: 'comment',
+      comment: 'Expression:501',
+    });
+    expect(r['isError'], text(r)).toBeUndefined();
+    expect(images).toEqual(['expressionimage.img/701']);
+  });
+
+  it('needs consent only for images fetched by an id from the text', () => {
+    const { ctx } = setup();
+    const c = ctx({ imageDownload: true }, shared);
+    expect(
+      (['embedded', 'blob', 'data', 'expression', 'refused'] as const).filter((k) =>
+        pastedImageNeedsConsent(c, k),
+      ),
+    ).toEqual(['embedded', 'blob']);
   });
 });

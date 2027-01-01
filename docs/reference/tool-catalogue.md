@@ -116,6 +116,10 @@ and a `comment` id from `get_conversations` (which lists each comment's images a
 attached to that comment (P9-27): the comment must mention the asset or reply to one that does, and the image is read only
 from `expressionimage.img/<id>`, by the id on that comment's row.
 
+With a shared credential in a workspace limited to projects, pasted images are refused unless the workspace limit
+`sharedCredentialImages` is on, because the text can name an image of a project outside the workspace
+([ADR-0021](../adr/0021-pasted-images-with-a-shared-credential.md)). Images on comments are not affected.
+
 ### Attachments (opt-in)
 
 `get_attachment` is absent from `tools/list` and refused by name unless the workspace limit `attachmentDownload` is on and

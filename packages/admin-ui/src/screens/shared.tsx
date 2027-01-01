@@ -572,6 +572,10 @@ export const LIMIT_SWITCHES = [
   ['genericQuery', 'The generic query tools (query_assets, get_assets)'],
   ['attachmentDownload', 'Attachment text download (get_attachment; off by default)'],
   ['imageDownload', 'Images pasted into descriptions (get_embedded_image; off by default)'],
+  [
+    'sharedCredentialImages',
+    'Pasted images with a shared credential (off by default: a description can name an image of any project that credential can read)',
+  ],
   ['reports', 'Composite reports (sprint_health, standup_summary, …; off by default)'],
 ] as const;
 

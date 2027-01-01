@@ -30,7 +30,7 @@ How to use it:
 | [D. Tool design and the output contract](#d-tool-design-and-the-output-contract) | L-030 – L-045, L-150, L-153, L-171, L-272, L-275, L-288 – L-296, L-300 – L-303, L-305 – L-308, L-313 – L-315, L-317 – L-320, L-324 – L-326, L-328, L-333, L-360, L-366, L-367, L-423, L-425, L-520 |
 | [E. The Agility API client](#e-the-agility-api-client) | L-046 – L-056, L-152, L-160, L-167, L-281, L-515 |
 | [F. Query safety and limits](#f-query-safety-and-limits) | L-057 – L-062, L-168 – L-170, L-172, L-273, L-282, L-323 |
-| [G. Access model, tokens and isolation](#g-access-model-tokens-and-isolation) | L-063 – L-070, L-424, L-177, L-183, L-239, L-280, L-304, L-316 |
+| [G. Access model, tokens and isolation](#g-access-model-tokens-and-isolation) | L-063 – L-070, L-424, L-177, L-183, L-239, L-280, L-304, L-316, L-521 |
 | [H. Storage, migrations and secrets](#h-storage-migrations-and-secrets) | L-071 – L-078, L-434, L-443, L-444, L-161, L-173 |
 | [I. HTTP, rate limiting and abuse](#i-http-rate-limiting-and-abuse) | L-079 – L-085, L-151, L-175, L-176, L-187, L-189, L-219, L-266, L-268, L-271, L-426, L-427, L-486 |
 | [J. OAuth and identity](#j-oauth-and-identity) | L-086 – L-094, L-164, L-184 – L-186, L-188, L-190 – L-193, L-220 – L-222, L-236, L-242 – L-265, L-267, L-345, L-409, L-410 |
@@ -2767,6 +2767,13 @@ unset, so a client that reads the flag saw a whole history. `quality_scan` also 
 limit, which stayed at 4,000 when P9-34 raised the original to 20,000, and the two reports disagreed on the same item.
 Test each cap at the boundary where only that cap cuts, and import a shared limit instead of repeating it.
 *Applied in:* P9-46, `tools/reports/quality-scan.ts`, `tools/history/asset-history.ts`, L-033.
+
+**L-521 — A reference in text written by others authorizes only what the reader's own credential could open.**
+L-506 let the text of an item in scope authorize its images. That holds for a personal credential and breaks for a shared
+one: an editor can name an image of a project the workspace excludes, and the server would fetch it with its wider rights
+(a confused deputy). When the owner of a referenced object cannot be checked, refuse for credentials wider than the
+request's scope, and let an administrator accept the risk explicitly.
+*Applied in:* P9-49, [ADR-0021](adr/0021-pasted-images-with-a-shared-credential.md), `tools/collaboration/images.ts`, L-506.
 
 ---
 

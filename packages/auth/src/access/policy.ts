@@ -65,6 +65,8 @@ export const limitsPolicySchema = z.strictObject({
     .optional(),
   /** `get_embedded_image`, an image pasted into a work item's rich text (P9-24): off unless the workspace turns it on. */
   imageDownload: z.boolean().optional(),
+  /** Pasted images with a shared credential in a project-limited workspace (D-373): off unless the workspace accepts it. */
+  sharedCredentialImages: z.boolean().optional(),
   /** Largest image `get_embedded_image` reads, in bytes (the response cap bounds it too). */
   imageMaxBytes: z
     .number()
@@ -166,7 +168,14 @@ const NUMBER_LIMITS = [
   'imageMaxBytes',
   'callBudget',
 ] as const;
-const SWITCHES = ['memberEmails', 'genericQuery', 'attachmentDownload', 'imageDownload', 'reports'] as const;
+const SWITCHES = [
+  'memberEmails',
+  'genericQuery',
+  'attachmentDownload',
+  'imageDownload',
+  'sharedCredentialImages',
+  'reports',
+] as const;
 
 /** What a deployment allows at most and uses by default (runtime presets, ADR-0010). */
 export interface DeploymentLimits {

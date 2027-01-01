@@ -152,3 +152,12 @@
 - **Recommendation:** (a), built. The envelope survives in both places, the size cost is bounded by shortening the
   step (a note says so and `nextOffset` pages on), and no client loses the text.
 - **Owner (2026-12-17):** Decided: as recommended, (a).
+
+### D-373 — Pasted images with a shared credential need an administrator's consent *(P9-49, amends ADR-0019)*
+- **Context:** The text of an item in scope can name any image id. A shared credential that reads more projects than the
+  workspace allows could then return an image from outside it. Agility offers no reliable owner of a pasted image.
+- **Options:** (a) refuse such images when the credential is shared and the workspace is limited to projects, with a
+  per-workspace switch to accept the risk; (b) require the `EmbeddedImages` relation (refuses about half of the real
+  images); (c) document the risk only.
+- **Recommendation:** (a), built ([ADR-0021](../adr/0021-pasted-images-with-a-shared-credential.md)).
+- **Owner (2027-01-01):** Decided: as recommended, (a).
