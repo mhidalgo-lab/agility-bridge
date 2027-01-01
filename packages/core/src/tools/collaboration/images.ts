@@ -170,6 +170,24 @@ interface Found {
   readonly where: string;
 }
 
+/**
+ * Whether a pasted image must not be fetched (D-373, ADR-0021). Anyone who can edit an item in scope can write any image
+ * id into its text, and Agility does not say which asset an image belongs to. With a personal credential the reader sees
+ * only what they could open themselves; a shared one may read more projects than this request allows, so the text would
+ * widen the scope (T3). An administrator can accept that per workspace. Exported for tests.
+ */
+export function pastedImageNeedsConsent(
+  ctx: Pick<ToolContext, 'credential' | 'projects' | 'limits'>,
+  kind: ImageSource['kind'],
+): boolean {
+  return (
+    (kind === 'embedded' || kind === 'blob') &&
+    ctx.credential.kind === 'shared' &&
+    ctx.projects.allowed.length > 0 &&
+    !ctx.limits.sharedCredentialImages
+  );
+}
+
 /** The Nth image of a rich-text field of the asset (P9-24), as `htmlToText` numbers it. */
 async function richTextImage(
   ctx: ToolContext,
@@ -346,6 +364,17 @@ export const getEmbeddedImage: ToolDefinition = defineTool({
     function fail(error: unknown): never {
       if (error instanceof AbError && error.audit === undefined) error.audit = audit();
       throw error;
+    }
+    if (pastedImageNeedsConsent(ctx, source.kind)) {
+      fail(
+        new AbError(
+          ErrorCode.ToolDisabled,
+          'Images pasted into text are not read here: this workspace is limited to some projects and uses a shared credential.',
+          {
+            hint: 'Nothing was fetched. Open it in Agility, or ask an administrator about "Pasted images with a shared credential". Images attached to comments are not affected.',
+          },
+        ),
+      );
     }
     // 2. The bytes: from this instance by a validated id (type checked on the response, size on the stream), or decoded
     //    from the text. Either way the bytes must say the same image type.

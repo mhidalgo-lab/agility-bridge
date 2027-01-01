@@ -79,7 +79,9 @@ limits. Creating one is two steps: choose the instance (it cannot change later),
   projects are suggested. Nothing outside them is ever readable through the workspace.
 - **Tools**: "every read tool" (including ones added later) or a list. Write tools are never part of "all". The
   opt-in groups are listed only once their switch is on under **Limits**, whatever the tool list says: *Attachment text
-  download* (`get_attachment`), *Images pasted into descriptions* (`get_embedded_image`) and *Composite reports*. The
+  download* (`get_attachment`), *Images pasted into descriptions* (`get_embedded_image`) and *Composite reports*. With a
+  shared credential, pasted images also need *Pasted images with a shared credential*: turn it on only when that Agility
+  member sees no project outside the workspace ([ADR-0021](../adr/0021-pasted-images-with-a-shared-credential.md)). The
   workspace and grant pages name, under Notes, the tools a switch that is off still hides (P9-26).
 - **Asset types** and **limits** (Agility requests per UTC day and month, which can only lower the server's quota;
   rows, fields, response size, time range, request budget per tool call, member emails,

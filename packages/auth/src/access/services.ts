@@ -245,7 +245,10 @@ export function accessServices(options: AccessServicesOptions) {
         value === true &&
         (base === false ||
           (base === undefined &&
-            (key === 'attachmentDownload' || key === 'imageDownload' || key === 'reports')))
+            (key === 'attachmentDownload' ||
+              key === 'imageDownload' ||
+              key === 'sharedCredentialImages' ||
+              key === 'reports')))
       )
         warnings.push(`limits.${key} is off in the workspace.`);
     }

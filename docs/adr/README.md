@@ -28,6 +28,7 @@ Statuses: `proposed` · `accepted` · `accepted (pending spike PX-NN)` · `super
 | [0018](0018-recoverable-issuance-refusals-keep-the-device.md) | A refusal at token issuance that can pass keeps the OAuth device | accepted (owner, 2026-10-27) |
 | [0019](0019-images-from-rich-text.md) | Images pasted into rich text are returned as MCP image blocks, found by their number in the text | accepted (owner, 2026-11-14) |
 | [0020](0020-attachment-formats-converted-to-text.md) | Attachments in HTML, Office and PDF formats are converted to text on the server | accepted (owner, 2026-12-16) |
+| [0021](0021-pasted-images-with-a-shared-credential.md) | Pasted images are not fetched with a shared credential in a project-limited workspace | accepted (owner, 2027-01-01) |
 
 "accepted (owner)" means the project owner took the decision on 2026-10-16 while reviewing the initial plan; the
 details of those ADRs can still be refined by the tasks they reference.

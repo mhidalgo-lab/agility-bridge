@@ -94,6 +94,12 @@ export interface Limits {
    * (P9-27), THREAT_MODEL A8. Off by default.
    */
   readonly imageDownload: boolean;
+  /**
+   * Fetch images pasted into rich text with a shared credential although the request is limited to some projects (D-373,
+   * ADR-0021): an administrator accepts that the text can name an image of any project that credential's member can read.
+   * Off by default.
+   */
+  readonly sharedCredentialImages: boolean;
   /** Largest image `get_embedded_image` reads, counted on the stream; the response cap bounds it too. */
   readonly imageMaxBytes: number;
 }
@@ -148,6 +154,7 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   attachmentMaxBytes: 8_388_608,
   attachmentTypes: DEFAULT_ATTACHMENT_TYPES,
   imageDownload: false,
+  sharedCredentialImages: false,
   imageMaxBytes: DEFAULT_IMAGE_MAX_BYTES,
 });
 

@@ -106,6 +106,49 @@ describe('get_embedded_image over HTTP', () => {
     expect(JSON.stringify(rows)).not.toContain(btoa(String.fromCharCode(...PNG)));
   });
 
+  it('does not fetch a pasted image with a shared credential until the workspace accepts it (D-373, T3)', async () => {
+    const { options, served } = setup();
+    const w = await world({}, options);
+    const svc = w.services;
+    const cred = await svc.credentials.create({
+      instanceId: w.ids.instance,
+      ownerUserId: null,
+      label: 'team',
+      token: '1.SharedTokenNotRealAbCd',
+    });
+    await w.storage.credentials.update(cred.id, { validationStatus: 'valid' });
+    const { record } = await svc.grants.create({
+      workspaceId: w.ids.workspaceA,
+      userId: null,
+      label: 'service',
+      credentialId: cred.id,
+    });
+    const { token } = await svc.tokens.issue({ grantId: record.id, label: 'ci' });
+    const read = async () => {
+      const client = await connect(w, 'team-a', token);
+      const r = await client.callTool({
+        name: 'get_embedded_image',
+        arguments: { asset: 'B-00001', image: 1 },
+      });
+      await client.close();
+      return r;
+    };
+
+    await w.storage.workspaces.update(w.ids.workspaceA, { limits: { imageDownload: true } });
+    const refused = await read();
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused.content)).toContain('AB_TOOL_DISABLED');
+    expect(served).toEqual([]);
+
+    await w.storage.workspaces.update(w.ids.workspaceA, {
+      limits: { imageDownload: true, sharedCredentialImages: true },
+    });
+    w.now.t += 120_000; // past the access cache (L-068)
+    const accepted = await read();
+    expect(accepted.isError, JSON.stringify(accepted.content)).toBeFalsy();
+    expect(served).toEqual(['embedded.img/11']);
+  });
+
   it('refuses an image of an asset outside the workspace without reading its text or image', async () => {
     const { options, served } = setup();
     const w = await world({}, options);

@@ -196,6 +196,17 @@ describe('resolveAccess: what a valid grant gets', () => {
     ).toBe(4_096);
   });
 
+  it('accepts pasted images on a shared credential only from the workspace; a grant can only refuse (D-373, T3)', () => {
+    const value = (ws: Record<string, boolean>, g: Record<string, boolean> = {}) =>
+      allowed(records({ workspace: workspace({ limits: ws }), grant: grant({ limits: g }) })).limits
+        .sharedCredentialImages;
+    expect(value({})).toBe(false);
+    expect(value({ imageDownload: true })).toBe(false);
+    expect(value({ sharedCredentialImages: true })).toBe(true);
+    expect(value({ sharedCredentialImages: true }, { sharedCredentialImages: false })).toBe(false);
+    expect(value({}, { sharedCredentialImages: true })).toBe(false);
+  });
+
   it('offers the composite reports only where the workspace turns them on and the grant keeps them on (D-101)', () => {
     expect(allowed(records()).tools).not.toContain('sprint_health');
     expect(allowed(records()).limits.reports).toBe(false);
