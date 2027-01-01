@@ -32,7 +32,7 @@ export function formatScore(score: RouterScore): string {
   return lines.join('\n');
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (import.meta.main) {
   const questions = loadDataset();
   const problems = validateDataset(questions, listedTools('full'));
   if (problems.length > 0) {

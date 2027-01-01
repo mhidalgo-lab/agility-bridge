@@ -218,4 +218,4 @@ async function main(): Promise<void> {
   if (s.follows > 0) process.exit(1);
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) await main();
+if (import.meta.main) await main();
