@@ -4,11 +4,12 @@
 > (every asset type, read and opt-in write) with each member's own access token. Runs locally (stdio), self-hosted
 > (Node / Docker) or as a **Cloudflare Worker** reachable from every device.
 
-Status: **v0.6.0 published** (2026-10-29), Phase 6 done ([Phase 6 review](reviews/phase-6-review.md)); **Phase 7 (opt-in
-writes) in progress**. Architecture:
+Status: Phases 0 to 8 are built and **Phase 9 (hardening and launch) is in progress**. The released version is in the
+[changelog](../apps/cli/CHANGELOG.md); what is still open before 1.0, including the checks on a live instance and in real
+clients, is in the [launch checklist](dev/launch-checklist.md); ideas for later are in [After 1.0](FUTURE.md). Architecture:
 [ARCHITECTURE.md](ARCHITECTURE.md) · Decisions: [adr/](adr/) · Facts & limits: [RESEARCH.md](RESEARCH.md) · Security:
 [THREAT_MODEL.md](THREAT_MODEL.md) · Lessons: [LESSONS-LEARNED.md](LESSONS-LEARNED.md) · Task rules:
-[tasks/README.md](tasks/README.md) · Open questions and owner steps: [pending-decisions/phase-6.md](pending-decisions/phase-6.md)
+[tasks/README.md](tasks/README.md) · Open questions and owner steps: [pending-decisions/](pending-decisions/)
 
 ## Guiding principles
 
@@ -61,6 +62,8 @@ flowchart LR
 with the remote platform (Phases 3–5) and its tasks are largely independent of each other. The write framework (P7-01)
 needs Phase 2; the approval page (P7-02) needs the panel sessions (P4-02); the Phase 7 review needs OAuth (P5-10) to
 verify the `mcp:write` scope end to end.
+
+**After 1.0.** Nothing later is scheduled. Candidate features, with what each needs first, are in [After 1.0](FUTURE.md).
 
 ## How the lessons shaped this plan
 
@@ -446,4 +449,5 @@ Status lives in each task file.
 | P9-43 | [Tell an edge 403 from an Agility permission refusal](tasks/phase-9-hardening-launch/P9-43-edge-403-not-auth.md) | high | — | done |
 | P9-44 | [Release through the workflow the bridge servers share](tasks/phase-9-hardening-launch/P9-44-shared-release.md) | medium | — | review |
 | P9-45 | [Run the macOS/Windows matrix outside pull requests](tasks/phase-9-hardening-launch/P9-45-os-matrix-off-prs.md) | medium | — | review |
+| P9-48 | [Describe what is built, and what may come after 1.0](tasks/phase-9-hardening-launch/P9-48-current-status-docs.md) | medium | — | review |
 <!-- tasks:end -->

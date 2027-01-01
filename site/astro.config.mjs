@@ -125,6 +125,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             { slug: 'roadmap' },
+            { slug: 'future' },
             { slug: 'lessons-learned' },
             {
               label: 'Research notes',

@@ -1,12 +1,12 @@
 # Tool catalogue
 
 > The shipped tools, with their exact arguments, defaults and costs, are in the generated
-> [tool reference](tools.md); this page is the catalogue by group, what each tool is for, and the plan for what is not
-> built yet (write tools, Apps, Tasks).
+> [tool reference](tools.md); this page is the catalogue by group and what each tool is for.
 
-> Status: **Phases 1 to 6 built; consistency pass P6-12 done (2026-10-27).** Per-tool names, arguments and outputs follow the
-> final [tool conventions](../dev/tool-conventions.md), which the lints and the consistency test enforce. Costs are
-> worst-case Agility requests per call on a cold cache, measured by the cost test (L-313).
+> Status: **every tool listed here is built.** The write tools are not yet verified on a writable Agility instance
+> ([write tools guide](../guide/write-tools.md)). Per-tool names, arguments and outputs follow the final
+> [tool conventions](../dev/tool-conventions.md), which the lints and the consistency test enforce. Costs are worst-case
+> Agility requests per call on a cold cache, measured by the cost test (L-313).
 
 ## Design rules for the catalogue
 
@@ -39,22 +39,21 @@
 
 ### Counts and `tools/list` size
 
-Measured by the contract test (`packages/core/test/contract.test.ts`) on the registry as `tools/list` serialises it
-(name, title, description, input and output schema, annotations), after the P6-12 consistency pass.
+Measured on 2027-01-01 on the registry as `tools/list` serialises it (name, title, description, input and output schema,
+annotations). The contract test (`packages/core/test/contract.test.ts`) enforces the budgets; the tool counts below are
+checked against the registry by `scripts/test/tool-catalogue.test.ts`.
 
-| Catalogue | Tools | `tools/list` bytes | Budget | Before P6-12 |
-|---|---|---|---|---|
-| Default (no opt-in group): `core` 4, `query` 2, `work` 3, `planning` 5, `people` 1, `portfolio` 2, `collaboration` 2, `history` 2 | 21 | **37,498** (35,892 after P6-12, +1,315 for `get_velocity`, the rest from other Phase 6 tasks) | 40,000 (test target 37,600) | 39,179 |
-| `attachments` (opt-in) | +1 | +1,335 | | |
-| `reports` (opt-in) | +6 | +8,480 (includes `quality_scan`, P6-29) | | |
-| Every read group | 28 | **47,577** | 72,000 | 47,946 |
-| `writes` (opt-in), wave 1 (P7-04): `add_comment`, `update_status`, `log_effort`, `assign_owners`, `move_to_sprint` | +5 | +5,478 (1.0 to 1.2 KB each, including `dry_run` and `confirm`) | | |
-| Every group, wave 1 built | 33 | **53,150** | 72,000 | |
-| Every read group + the nine Phase 7 write tools | 37 | about 57,000 (the four still to build are estimated at 1.0 to 1.5 KB each) | 72,000 | |
+| Catalogue | Tools | `tools/list` bytes | Budget |
+|---|---|---|---|
+| Default (no opt-in group) | 21 | 37,600 | 40,000 (test target 37,600) |
+| `attachments` (opt-in) | 1 | 1,937 | |
+| `images` (opt-in) | 1 | 1,581 | |
+| `reports` (opt-in) | 6 | 8,539 | |
+| Every read group | 29 | 49,624 | 72,000 |
+| `writes` (opt-in) | 9 | 13,093 | |
+| Every group | 38 | 62,706 | 72,000 |
 
-Tool count with everything on: 21 default + 1 attachments + 6 reports = 28 read tools, plus the 9 planned write tools
-(`add_comment`, `update_status`, `log_effort`, `assign_owners`, `move_to_sprint`, `create_work_item`, `update_fields`,
-`close_asset`, `reopen_asset`) = **37, three below the cap of 40** (L-155). The largest entry is `query_assets` (3.8 KB, the
+Every group together stays **two below the cap of 40** (L-155). The largest entry is `query_assets` (3.8 KB, the
 generic tool with filters and sort); a test caps one tool at 4,000 bytes and the default catalogue at 37,600 (raised from 36,500 for `get_velocity`, D-140), so a tool
 that does not fit is redesigned or pays for it in the same PR (D-116).
 

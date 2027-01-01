@@ -25,7 +25,7 @@ tests (`AT-`), epics and portfolio items, issues, requests, regression tests, pl
 teams, members, Agility projects, every other asset type your instance exposes, and `Custom_` fields. As of October 2026 no maintained open-source
 MCP server for Digital.ai Agility exists ([research](docs/RESEARCH.md#7-prior-art)).
 
-## Planned features
+## Features
 
 **Run it anywhere**
 
@@ -61,7 +61,11 @@ MCP server for Digital.ai Agility exists ([research](docs/RESEARCH.md#7-prior-ar
 
 - Comments, status changes, effort, owners, sprint moves, creating work items, field updates, close and reopen — **off by
   default**, enabled per workspace and grant, applied to one item at a time, and **approved by a person** for every
-  change (in the client, or on an approval page when the client cannot ask).
+  change (in the client, or on an approval page when the client cannot ask). They are tested against a simulated Agility
+  only: read [what is unverified](docs/guide/write-tools.md) before you turn them on for important work.
+
+Open checks before 1.0 are in the [launch checklist](docs/dev/launch-checklist.md); ideas for later are in
+[After 1.0](docs/FUTURE.md).
 
 ## Quick start
 
