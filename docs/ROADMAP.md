@@ -446,5 +446,6 @@ Status lives in each task file.
 | P9-43 | [Tell an edge 403 from an Agility permission refusal](tasks/phase-9-hardening-launch/P9-43-edge-403-not-auth.md) | high | — | done |
 | P9-44 | [Release through the workflow the bridge servers share](tasks/phase-9-hardening-launch/P9-44-shared-release.md) | medium | — | review |
 | P9-45 | [Run the macOS/Windows matrix outside pull requests](tasks/phase-9-hardening-launch/P9-45-os-matrix-off-prs.md) | medium | — | review |
+| P9-46 | [Flag every omission in quality_scan and get_asset_history](tasks/phase-9-hardening-launch/P9-46-report-completeness.md) | high | — | review |
 | P9-47 | [Run the evaluation and performance scripts on Windows](tasks/phase-9-hardening-launch/P9-47-script-entry-points.md) | low | — | review |
 <!-- tasks:end -->

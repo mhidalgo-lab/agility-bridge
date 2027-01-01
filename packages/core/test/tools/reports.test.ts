@@ -1046,6 +1046,77 @@ describe('quality_scan (P6-29)', () => {
     expect(text(r)).toContain(`More than ${SCAN_CAP} open items`);
   });
 
+  /** A rig whose open sprint stories and defects are `count` copies each of one item. */
+  const copies = (count: number) => {
+    const w = world();
+    const copy = (type: string, number: string, from: number) => {
+      const source = w[type]?.find((x) => x['Number'] === number) as Record<string, unknown>;
+      return Array.from({ length: count }, (_, i) => ({
+        ...source,
+        _oid: `${type}:${from + i}`,
+        Number: `${number.slice(0, 2)}0${from + i}`,
+      }));
+    };
+    return rig({
+      fake: {
+        assets: { ...w, Story: copy('Story', 'B-01002', 3000), Defect: copy('Defect', 'D-01101', 4000) },
+      },
+    });
+  };
+
+  it('says the list is cut when two types under the cap exceed it together (P9-46)', async () => {
+    const r = await copies(30).call('quality_scan', { sprint: 'current' });
+    expect(r['isError'], text(r)).toBeUndefined();
+    const out = s(r);
+    expect(out.items).toHaveLength(SCAN_CAP);
+    expect(out).toMatchObject({ scanned: 60, truncated: true, partial: true });
+    expect(Object.values(out.levels as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(60);
+    expect(text(r)).toContain('60 items were scored and only the 50 weakest are listed');
+  });
+
+  it('is complete when both types together fit the cap exactly (P9-46)', async () => {
+    const out = s(await copies(SCAN_CAP / 2).call('quality_scan', { sprint: 'current' }));
+    expect(out.items).toHaveLength(SCAN_CAP);
+    expect(out.scanned).toBe(SCAN_CAP);
+    expect(out).not.toHaveProperty('truncated');
+    expect(out.partial).not.toBe(true);
+  });
+
+  /** A rig where B-01002 has this description, wherever it is read. */
+  const described = (description: string) => {
+    const w = world();
+    const assets = Object.fromEntries(
+      Object.entries(w).map(([type, rows]) => [
+        type,
+        rows.map((x) => (x['Number'] === 'B-01002' ? { ...x, Description: description } : x)),
+      ]),
+    );
+    return rig({ fake: { assets } });
+  };
+  const VALUE = 'As a user I want to sign in so that I can see my account.';
+
+  it('reads as much text as a one-by-one call: markers after 4,000 characters count (P9-46)', async () => {
+    const long = `<p>${VALUE} ${'word '.repeat(900)}TBD TBD TBD</p>`;
+    const scan = s(await described(long).call('quality_scan', { sprint: 'current' }));
+    const single = s(await described(long).call('work_item_quality', { asset: 'B-01002' }));
+    const item = (scan.items as Array<Item & { weakest: string[] }>).find((i) => i.number === 'B-01002');
+    expect(item).toMatchObject({ scoreMin: single.scoreMin, scoreMax: single.scoreMax });
+    expect(item?.weakest).toContain('clarity');
+    expect(item).not.toHaveProperty('textCut');
+    expect(scan.partial).not.toBe(true);
+  });
+
+  it('marks an item whose text was cut and the scan as partial (P9-46)', async () => {
+    const huge = `<p>${VALUE} ${'word '.repeat(4_500)}TBD</p>`;
+    const r = await described(huge).call('quality_scan', { sprint: 'current' });
+    const out = s(r);
+    const cut = (out.items as Array<Item & { textCut?: boolean }>).filter((i) => i.textCut === true);
+    expect(cut.map((i) => i.number)).toEqual(['B-01002']);
+    expect(out.partial).toBe(true);
+    expect(out).not.toHaveProperty('truncated');
+    expect(text(r)).toContain('longer than 20,000 characters');
+  });
+
   it('reads nothing without get_work_item and names the section as skipped', async () => {
     const { call, fake } = rig();
     const r = await call('quality_scan', { sprint: 'current' }, { granted: ['quality_scan'] });
