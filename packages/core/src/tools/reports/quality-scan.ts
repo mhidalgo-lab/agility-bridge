@@ -17,6 +17,7 @@ import { invalid } from '../../query/limits.ts';
 import { BACKLOG_ITEM_QUALITY_RUBRIC } from '../../rubric.ts';
 import { defineTool, type ToolDefinition } from '../../tool.ts';
 import { isAcceptanceAttribute, sprintArg } from '../common.ts';
+import { MAX_ITEM_TEXT_CHARS } from '../work/get-item.ts';
 import { identityFor } from '../work/items.ts';
 import { readableWorkTypes } from '../work/search.ts';
 import { granted, type SectionInfo } from './common.ts';
@@ -25,18 +26,19 @@ import { assess, type CriterionResult, type Facts, summarise } from './quality.t
 const NAME = 'quality_scan';
 /** The sprint or epic lookup (up to 4), metadata of two types (up to 4) and one batched read of both types. */
 const COST = 30;
-/** Most items scored in one call. */
+/** Most items of each type scored, and most items listed, in one call. */
 export const SCAN_CAP = 50;
 const TITLES = { items: 'Items' };
-/** The cap of one text value, as the item tool shows it (so a scan and a one-by-one call read the same text). */
-const TEXT_CHARS = 4_000;
 
 type Row = Record<string, unknown>;
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
-const shown = (v: unknown): string | undefined => {
+/** A text value as `get_work_item` shows it, cut at the same length, so a scan and a one-by-one call score the same text. */
+const shown = (v: unknown): { text: string | undefined; cut: boolean } => {
   const t = str(v);
-  return t === undefined ? undefined : str(safeText(richText(t), TEXT_CHARS).text);
+  if (t === undefined) return { text: undefined, cut: false };
+  const safe = safeText(richText(t), MAX_ITEM_TEXT_CHARS);
+  return { text: str(safe.text), cut: safe.cut };
 };
 
 export const qualityScan: ToolDefinition = defineTool({
@@ -155,6 +157,7 @@ export const qualityScan: ToolDefinition = defineTool({
       row: Row;
       results: CriterionResult[];
       summary: ReturnType<typeof summarise>;
+      textCut: boolean;
     }> = [];
     let hidden = 0;
     let more = false;
@@ -169,10 +172,12 @@ export const qualityScan: ToolDefinition = defineTool({
       for (const r of kept.slice(0, SCAN_CAP)) {
         sanitizeRow(ctx, q.compiled, r);
         const priorityKnown = (await md.assetType(q.type)).attributes.has('Priority');
+        const description = shown(r['Description']);
+        const acceptance = q.accept === undefined ? undefined : shown(r[q.accept]);
         const facts: Facts = {
-          name: shown(r['Name']) ?? '',
-          description: shown(r['Description']) ?? '',
-          acceptance: q.accept === undefined ? undefined : shown(r[q.accept]),
+          name: shown(r['Name']).text ?? '',
+          description: description.text ?? '',
+          acceptance: acceptance?.text,
           hasAcceptanceField: q.accept !== undefined,
           estimate:
             typeof r['Estimate'] === 'number' && Number.isFinite(r['Estimate']) ? r['Estimate'] : undefined,
@@ -186,7 +191,13 @@ export const qualityScan: ToolDefinition = defineTool({
           hasPriority: priorityKnown ? oidsOf(r['Priority'])[0] !== undefined : undefined,
         };
         const results = rubric.criteria.map((c) => assess(c, facts));
-        scored.push({ type: q.type, row: r, results, summary: summarise(results) });
+        scored.push({
+          type: q.type,
+          row: r,
+          results,
+          summary: summarise(results),
+          textCut: description.cut || acceptance?.cut === true,
+        });
       }
     }
     // Weakest first; the lowest possible score decides, then the highest, then the number.
@@ -196,8 +207,10 @@ export const qualityScan: ToolDefinition = defineTool({
         a.summary.scoreMax - b.summary.scoreMax ||
         String(a.row['Number'] ?? '').localeCompare(String(b.row['Number'] ?? '')),
     );
-    const capped = scored.slice(0, SCAN_CAP);
-    const items = capped.map(({ type, row, results, summary }) => ({
+    // The cap per type bounds what is read; this one bounds what is listed, and can cut a list no type filled (P9-46).
+    const unlisted = Math.max(0, scored.length - SCAN_CAP);
+    const textCuts = scored.filter((x) => x.textCut).length;
+    const items = scored.slice(0, SCAN_CAP).map(({ type, row, results, summary, textCut }) => ({
       ...(str(row['Number']) === undefined ? {} : { number: row['Number'] }),
       assetType: type,
       oid: oidsOf(row['_oid'])[0] ?? '',
@@ -208,10 +221,11 @@ export const qualityScan: ToolDefinition = defineTool({
       ...(summary.level === undefined ? {} : { level: summary.level }),
       weakest: results.filter((r) => r.score === 0).map((r) => r.id),
       unassessed: summary.unassessed,
+      ...(textCut ? { textCut: true } : {}),
     }));
     const levels: Record<string, number> = {};
-    for (const i of items) {
-      const k = typeof i.level === 'string' ? i.level : 'no_level';
+    for (const { summary } of scored) {
+      const k = summary.level ?? 'no_level';
       levels[k] = (levels[k] ?? 0) + 1;
     }
 
@@ -221,8 +235,16 @@ export const qualityScan: ToolDefinition = defineTool({
       notes.push(
         `More than ${SCAN_CAP} open items of one type exist: only the first ${SCAN_CAP} of each type, in number order, were read and scored, so this is not the whole sprint or epic.`,
       );
+    if (unlisted > 0)
+      notes.push(
+        `${scored.length} items were scored and only the ${SCAN_CAP} weakest are listed; levels counts all of them. Scan a smaller target to list the rest.`,
+      );
+    if (textCuts > 0)
+      notes.push(
+        `${textCuts} items have a description or acceptance criteria longer than ${MAX_ITEM_TEXT_CHARS.toLocaleString('en-US')} characters: only the start was read, so their scores may miss what comes after.`,
+      );
     if (hidden > 0) notes.push('Some items were left out because they are outside the workspace.');
-    if (items.some((i) => i.unassessed.length > 0))
+    if (scored.some((x) => x.summary.unassessed.length > 0))
       notes.push(
         'Some items have criteria that could not be assessed: their score is a range and a level is named only when the whole range lies in one.',
       );
@@ -231,12 +253,13 @@ export const qualityScan: ToolDefinition = defineTool({
     notes.push(
       'Open items only. Mechanical checks (word counts, key phrases, fields present), not a judgement; use the result to choose what to refine first.',
     );
-    const partial = more || hidden > 0;
+    const truncated = more || unlisted > 0;
+    const partial = truncated || hidden > 0 || textCuts > 0;
     const { output } = shapeOutput(ctx, {
       summary: [
         `Quality scan of ${target.kind} `,
         untrusted(target.name ?? target.oid),
-        `: ${items.length} open item${items.length === 1 ? '' : 's'} scored with rubric ${rubric.id} ${rubric.version}${more ? ' (more exist)' : ''}.`,
+        `: ${scored.length} open item${scored.length === 1 ? '' : 's'} scored with rubric ${rubric.id} ${rubric.version}${more ? ' (more exist)' : ''}${unlisted > 0 ? `, the ${SCAN_CAP} weakest listed` : ''}.`,
       ],
       notes,
       blocks: [
@@ -261,8 +284,8 @@ export const qualityScan: ToolDefinition = defineTool({
         sections: [info('ok', ctx.budget.used - used0)],
         rubric: { id: rubric.id, version: rubric.version },
         target,
-        scanned: items.length,
-        ...(more ? { truncated: true } : {}),
+        scanned: scored.length,
+        ...(truncated ? { truncated: true } : {}),
         levels,
         items,
       },

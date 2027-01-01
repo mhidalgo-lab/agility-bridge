@@ -27,7 +27,7 @@ How to use it:
 | [A. Planning and process](#a-planning-and-process) | L-001 – L-010, L-158 |
 | [B. MCP protocol and SDK](#b-mcp-protocol-and-sdk) | L-011 – L-022 |
 | [C. MCP clients](#c-mcp-clients) | L-023 – L-029, L-154 – L-156, L-435, L-509 |
-| [D. Tool design and the output contract](#d-tool-design-and-the-output-contract) | L-030 – L-045, L-150, L-153, L-171, L-272, L-275, L-288 – L-296, L-300 – L-303, L-305 – L-308, L-313 – L-315, L-317 – L-320, L-324 – L-326, L-328, L-333, L-360, L-366, L-367, L-423, L-425 |
+| [D. Tool design and the output contract](#d-tool-design-and-the-output-contract) | L-030 – L-045, L-150, L-153, L-171, L-272, L-275, L-288 – L-296, L-300 – L-303, L-305 – L-308, L-313 – L-315, L-317 – L-320, L-324 – L-326, L-328, L-333, L-360, L-366, L-367, L-423, L-425, L-520 |
 | [E. The Agility API client](#e-the-agility-api-client) | L-046 – L-056, L-152, L-160, L-167, L-281, L-515 |
 | [F. Query safety and limits](#f-query-safety-and-limits) | L-057 – L-062, L-168 – L-170, L-172, L-273, L-282, L-323 |
 | [G. Access model, tokens and isolation](#g-access-model-tokens-and-isolation) | L-063 – L-070, L-424, L-177, L-183, L-239, L-280, L-304, L-316 |
@@ -2759,6 +2759,14 @@ marked invalid: every device and OAuth client of its grants was refused, and the
 token that was fine (a fresh one failed the same way). Classify by who answered before what the status means: a web
 page is the network in front of Agility, which is "unavailable", never a verdict on the token.
 *Applied in:* P9-43, `packages/core/src/agility/client.ts`.
+
+**L-520 — Every cut sets `partial`; a note alone does not, and each cap on a list needs its own check.**
+`quality_scan` capped each type at 50 and then the combined list at 50, but only the first cut set `truncated`: 30 stories
+and 30 defects came back as a complete scan of 50. `get_asset_history` named dropped versions in a note and left `partial`
+unset, so a client that reads the flag saw a whole history. `quality_scan` also kept a private copy of the item tool's text
+limit, which stayed at 4,000 when P9-34 raised the original to 20,000, and the two reports disagreed on the same item.
+Test each cap at the boundary where only that cap cuts, and import a shared limit instead of repeating it.
+*Applied in:* P9-46, `tools/reports/quality-scan.ts`, `tools/history/asset-history.ts`, L-033.
 
 ---
 
