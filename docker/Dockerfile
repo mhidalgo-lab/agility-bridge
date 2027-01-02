@@ -5,7 +5,7 @@
 # filesystem and the database on the /data volume. Base images are pinned by digest (Renovate updates them).
 #   docker build -f docker/Dockerfile -t agility-bridge:local .
 
-ARG BUILD_IMAGE=node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+ARG BUILD_IMAGE=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
 
 FROM --platform=$BUILDPLATFORM ${BUILD_IMAGE} AS build
