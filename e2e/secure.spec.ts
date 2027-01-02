@@ -62,6 +62,8 @@ test('https: __Host- cookies, Secure, HSTS and Clear-Site-Data', async ({ browse
   const setCookie = ((await (await flash).allHeaders())['set-cookie'] ?? '').toString();
   expect(setCookie).toContain('__Host-ab_flash=');
   expect(setCookie).toMatch(/__Host-ab_flash=[^;]*;[^\n]*Secure/);
+  // Until the page after the redirect has loaded: leaving earlier aborts its request, which `watch` reports.
+  await page.waitForURL(/\/admin\/instances\/ins_/);
 
   // Logout: the cookie is cleared by the server and by `Clear-Site-Data`, which browsers honour over https only.
   await page.goto(`${server.base}/admin`);
