@@ -197,8 +197,8 @@ importers:
         specifier: 7.5.3
         version: 7.5.3(@types/node@26.6.6)(yaml@2.9.1)
       starlight-links-validator:
-        specifier: 0.27.2
-        version: 0.27.2(@astrojs/starlight@0.43.4(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2))(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2)
+        specifier: 0.28.0
+        version: 0.28.0(@astrojs/starlight@0.43.4(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2))(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2)
 
 packages:
 
@@ -1743,8 +1743,8 @@ packages:
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
 
-  starlight-links-validator@0.27.2:
-    resolution: {integrity: sha512-GgypMPmVcKfwIKKgOQXaCFWxOxF06uAaSSGLDjz8ymSue7Q3uLfg8qTvcqZKL0fmL04muoe2No3sZDvytETjrg==}
+  starlight-links-validator@0.28.0:
+    resolution: {integrity: sha512-FX+NV/7niA73kD+W0fRLNfTQt/gepPw1FbdeFyF4cWru11DGPw66qERaYKo5inkm/DxllfCpC0g04TQVXOKbBQ==}
     peerDependencies:
       '@astrojs/starlight': '>=0.42.0'
       astro: '>=7.2.10'
@@ -3693,7 +3693,7 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  starlight-links-validator@0.27.2(@astrojs/starlight@0.43.4(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2))(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2):
+  starlight-links-validator@0.28.0(@astrojs/starlight@0.43.4(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2))(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2):
     dependencies:
       '@astrojs/markdown-satteri': 0.4.10
       '@astrojs/starlight': 0.43.4(astro@7.5.3(@types/node@26.6.6)(yaml@2.9.1))(supports-color@10.2.2)
