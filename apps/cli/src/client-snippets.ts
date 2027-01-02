@@ -3,6 +3,8 @@
 // feeds the `client-config` command, the Claude Code plugin's `.mcp.json` and the docs, so they cannot drift apart
 // (a test compares the committed files with this output). No snippet ever holds a token: it is a prompt or a variable the
 // client expands, a placeholder to replace, or a `keychain:<name>` reference (P8-08).
+// Every entry starts the installed program, never npx: a client starts it in the open project, and npx runs what that
+// folder brings along (THREAT_MODEL T36).
 import { canonicalInstanceUrl } from '@agility-bridge/core';
 import { parseKeychainRef } from './keychain.ts';
 
@@ -27,7 +29,7 @@ export interface SnippetOptions {
   readonly url?: string;
   /** Where the token comes from: a keychain entry (default for clients that store plain text) or the client's prompt. */
   readonly keychain?: string;
-  /** Pin the package version (`agility-bridge@0.8.0`); unpinned runs the latest. */
+  /** The version to install (`agility-bridge@0.8.0`); the latest when absent. The entry itself names no version. */
   readonly version?: string;
 }
 
@@ -74,8 +76,8 @@ function keychainRef(options: SnippetOptions): string {
 function entry(options: SnippetOptions, token: string, extra: Record<string, unknown> = {}) {
   return {
     ...extra,
-    command: 'npx',
-    args: ['-y', pkg(options)],
+    command: PACKAGE_NAME,
+    args: [],
     env: { AB_AGILITY_URL: instanceUrl(options), AB_AGILITY_TOKEN: token },
   };
 }
@@ -115,6 +117,12 @@ export function cursorInstallLink(options: SnippetOptions): string {
 }
 
 export function snippet(client: Client, options: SnippetOptions = {}): Snippet {
+  const s = clientSnippet(client, options);
+  const install = `Install the program first: \`npm install -g ${pkg(options)}\` (Node 24). The entry starts the installed program, not npx, which would run what the open project brings along.`;
+  return { ...s, notes: [install, ...s.notes] };
+}
+
+function clientSnippet(client: Client, options: SnippetOptions): Snippet {
   const token = keychainRef(options);
   const keychainNote = `The token stays in your OS keychain: store it once with \`agility-bridge keychain set ${options.keychain ?? DEFAULT_KEYCHAIN_NAME} --for-url ${options.url ?? '<https://your-instance>'}\`, so that it is sent to that instance only (docs/guide/secrets.md).`;
   const restart = 'Restart or reconnect the server after upgrading: clients cache the tool list (L-027).';
@@ -141,7 +149,7 @@ export function snippet(client: Client, options: SnippetOptions = {}): Snippet {
         where:
           'your shell; this stores the entry in ~/.claude.json (use --scope project to write .mcp.json instead)',
         format: 'shell',
-        text: `claude mcp add ${SERVER_NAME} --scope user -e ${shellQuote(`AB_AGILITY_URL=${url}`)} -e ${shellQuote(`AB_AGILITY_TOKEN=${token}`)} -- npx -y ${shellQuote(pkg(options))}\n`,
+        text: `claude mcp add ${SERVER_NAME} --scope user -e ${shellQuote(`AB_AGILITY_URL=${url}`)} -e ${shellQuote(`AB_AGILITY_TOKEN=${token}`)} -- ${PACKAGE_NAME}\n`,
         notes: [
           keychainNote,
           'Check with /mcp inside Claude Code. The Claude Code plugin (plugins/agility-bridge) does the same with prompts.',

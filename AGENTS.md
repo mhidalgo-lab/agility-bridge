@@ -10,8 +10,9 @@ These instructions apply to every AI coding agent (and human) working in this re
 agility-bridge is an unofficial MCP server for **Digital.ai Agility** (formerly VersionOne): stories, defects, tasks,
 epics, sprints, teams, history and every other asset type, read with **your own** Agility access token.
 
-- **Install (any MCP client):** `npx -y agility-bridge` over stdio, with `AB_AGILITY_URL` (your instance address,
-  https) and `AB_AGILITY_TOKEN` in the client's environment. `npx -y agility-bridge client-config <client>` prints the
+- **Install (any MCP client):** `npm install -g agility-bridge`, then `agility-bridge` over stdio (never `npx`, which
+  runs what the open project brings along), with `AB_AGILITY_URL` (your instance address,
+  https) and `AB_AGILITY_TOKEN` in the client's environment. `agility-bridge client-config <client>` prints the
   snippet for VS Code, Claude Code, Claude Desktop, Cursor, Copilot CLI or Windsurf.
 - **Install (Claude Code plugin):** `/plugin marketplace add mhidalgo-lab/agility-bridge`, then
   `/plugin install agility-bridge@agility-bridge`; it prompts for the instance address and the token (stored as

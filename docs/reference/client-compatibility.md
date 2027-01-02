@@ -176,8 +176,7 @@ publishes the guides. Never paste a real token into a file that is committed or 
   "servers": {
     "agility": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "${input:agility-token}"
@@ -222,7 +221,7 @@ servers are low-trust by default: every call asks for permission. The remote sni
 claude mcp add agility --scope user \
   --env AB_AGILITY_URL=https://www7.v1host.com/YourInstance \
   --env AB_AGILITY_TOKEN="$AB_AGILITY_TOKEN" \
-  -- npx -y agility-bridge
+  -- agility-bridge
 ```
 
 Remote: `claude mcp add --transport http agility https://agility-bridge.example.com/w/my-team/mcp --header
@@ -254,7 +253,7 @@ changes. Older builds dropped custom headers; P1-14 records the working form.
 
 ## Verification checklist (per client and release)
 
-- [ ] Starts locally with `npx` on macOS, Windows (PowerShell quoting) and Linux; tools appear.
+- [ ] Starts locally (`npm install -g`) on macOS, Windows (PowerShell quoting) and Linux; tools appear.
 - [ ] `tools/list` count and size for the default catalogue and with every optional group enabled.
 - [ ] A read call, a paged call (`cursor`), an error (`AB_NOT_FOUND`), an untrusted-content probe.
 - [ ] Prompts and resources listed and readable.

@@ -245,7 +245,7 @@ request id when sign-in fails; the reason is in the audit log (`agility-bridge a
 | A device cannot reach the workspace | A revoked, expired or wrong-workspace token, a disabled user or grant, or Cloudflare bot protection challenging the client | [Device tokens](multi-device.md), and bot rules in [Cloudflare deploy](cloudflare-deploy.md#a-custom-domain); MCP errors: [troubleshooting](troubleshooting.md) |
 
 Still stuck? The request id on the error page is in the server log and the audit row. Open an issue with the reason code and
-the version (`npx -y agility-bridge --version`), never with a token, a setup link or Agility content.
+the version (`agility-bridge --version`), never with a token, a setup link or Agility content.
 
 ## Settings that matter here
 

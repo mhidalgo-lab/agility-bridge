@@ -4,8 +4,8 @@
 //
 //   node scripts/release.ts sync-version [--check] → writes (or checks) VERSION in packages/core/src/version.ts and
 //                                                  the versions in the MCP Registry metadata (server.json, P7-14) and
-//                                                  the Claude Code plugin's manifest and pinned package (P8-06) and
-//                                                  the Agent Plugins manifest and its mcp.json (P9-29)
+//                                                  the Claude Code plugin's manifest and the package its launcher
+//                                                  pins (P8-06) and the Agent Plugins manifest (P9-29)
 //   node scripts/release.ts check-changesets     → part of `pnpm lint` (P8-84): every pending changeset names only
 //                                                  packages changesets can version (not private, not ignored)
 //
@@ -16,8 +16,11 @@ import {
   AGENT_PLUGIN_MANIFEST,
   AGENT_PLUGIN_MCP,
   agentPluginMcpJson,
+  launcherVersion,
+  PLUGIN_LAUNCHER,
   PLUGIN_PATH,
   pluginMcpJson,
+  writeLauncherVersion,
 } from '../apps/cli/src/plugin-mcp.ts';
 
 export const PACKAGE_NAME = 'agility-bridge';
@@ -233,15 +236,19 @@ function main(argv: readonly string[]): number {
           }
         }
         for (const [mcpPath, expected] of [
-          [PLUGIN_MCP, pluginMcpJson(version)],
-          [AGENT_PLUGIN_MCP, agentPluginMcpJson(version)],
+          [PLUGIN_MCP, pluginMcpJson()],
+          [AGENT_PLUGIN_MCP, agentPluginMcpJson()],
         ] as const) {
           if (readFileSync(`${root}/${mcpPath}`, 'utf8') !== expected) {
-            console.error(
-              `✗ ${mcpPath} does not pin agility-bridge@${version} (or was edited by hand). Run node scripts/release.ts sync-version`,
-            );
+            console.error(`✗ ${mcpPath} was edited by hand. Run node scripts/release.ts sync-version`);
             return 1;
           }
+        }
+        if (launcherVersion(readFileSync(`${root}/${PLUGIN_LAUNCHER}`, 'utf8')) !== version) {
+          console.error(
+            `✗ ${PLUGIN_LAUNCHER} does not pin agility-bridge@${version}. Run node scripts/release.ts sync-version`,
+          );
+          return 1;
         }
         return 0;
       }
@@ -249,13 +256,15 @@ function main(argv: readonly string[]): number {
       writeFileSync(serverFile, writeServerJsonVersion(serverText, version));
       const manifestFile = `${root}/${PLUGIN_MANIFEST}`;
       writeFileSync(manifestFile, writePluginManifestVersion(readFileSync(manifestFile, 'utf8'), version));
-      writeFileSync(`${root}/${PLUGIN_MCP}`, pluginMcpJson(version));
+      writeFileSync(`${root}/${PLUGIN_MCP}`, pluginMcpJson());
+      const launcherFile = `${root}/${PLUGIN_LAUNCHER}`;
+      writeFileSync(launcherFile, writeLauncherVersion(readFileSync(launcherFile, 'utf8'), version));
       const agentManifestFile = `${root}/${AGENT_PLUGIN_MANIFEST}`;
       writeFileSync(
         agentManifestFile,
         writePluginManifestVersion(readFileSync(agentManifestFile, 'utf8'), version, AGENT_PLUGIN_MANIFEST),
       );
-      writeFileSync(`${root}/${AGENT_PLUGIN_MCP}`, agentPluginMcpJson(version));
+      writeFileSync(`${root}/${AGENT_PLUGIN_MCP}`, agentPluginMcpJson());
       return 0;
     }
     case 'check-changesets': {

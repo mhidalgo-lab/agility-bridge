@@ -99,8 +99,7 @@ an administrator cannot add projects or asset types to such a workspace, or wide
   "servers": {
     "agility": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "${input:agility-token}",
@@ -125,12 +124,12 @@ The token you give a stdio server is your own, so it is a personal credential by
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge workspace set --help
+agility-bridge workspace set --help
 ```
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge grant add --help
+agility-bridge grant add --help
 ```
 
 A write tool named in a grant but not in the workspace, or the other way round, stays off (the access check warns when a
@@ -349,7 +348,7 @@ Do these in order; stop at the first one that does not hold.
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge audit tail --help
+agility-bridge audit tail --help
 ```
 
 7. **Never relax approval on a shared deployment.** `AB_WRITE_APPROVAL=off` is stdio only, for your own machine and token; the

@@ -12,14 +12,20 @@ results are sent to whatever model your MCP client uses.
 
 ## Quick start
 
-Add agility-bridge to your MCP client with your instance and access token in its `env` block:
+Install it once (Node 24):
+
+```sh
+npm install -g agility-bridge
+```
+
+Then add it to your MCP client with your instance and access token in its `env` block. The client starts the installed
+program, not with `npx`: a client starts it in the open project, and `npx` runs what that folder brings along, with your token. Change entries that use `npx` by hand.
 
 ```json
 {
   "mcpServers": {
     "agility": {
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "<your access token>"

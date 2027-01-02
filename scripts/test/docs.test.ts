@@ -69,11 +69,11 @@ describe('documentation snippets', () => {
     (_n, b) => {
       for (const line of b.code.split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#'))) {
         const args = line.trim().split(/\s+/);
-        // `npx -y agility-bridge …` runs the CLI of this checkout.
-        expect(args.slice(0, 3)).toEqual(['npx', '-y', 'agility-bridge']);
+        // `agility-bridge …` runs the CLI of this checkout.
+        expect(args[0]).toBe('agility-bridge');
         const out = execFileSync(
           process.execPath,
-          ['--conditions=source', 'apps/cli/src/index.ts', ...args.slice(3)],
+          ['--conditions=source', 'apps/cli/src/index.ts', ...args.slice(1)],
           {
             cwd: ROOT,
             env: { PATH: process.env['PATH'] ?? '' },

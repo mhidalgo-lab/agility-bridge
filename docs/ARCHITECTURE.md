@@ -81,7 +81,7 @@
 
 | Mode | Storage | Client authentication | Who it's for |
 |---|---|---|---|
-| **A. stdio, environment** | none | none (local process) | Fastest start: `npx agility-bridge` with `AB_AGILITY_URL` and `AB_AGILITY_TOKEN` in the client's `env` block |
+| **A. stdio, environment** | none | none (local process) | Fastest start: `npm install -g agility-bridge`, then `agility-bridge` with `AB_AGILITY_URL` and `AB_AGILITY_TOKEN` in the client's `env` block |
 | **B. stdio, config file** | `yaml` (read-only; tokens from env or keychain references) | none | Several instances or workspaces locally, one workspace per process (`AB_WORKSPACE`) |
 | **C. Self-hosted HTTP** (`agility-bridge serve`, Docker) | `sqlite` | device tokens → OAuth | A team or company server, possibly next to an on-premises Agility instance |
 | **D. Cloudflare Worker** | `d1` | device tokens → OAuth | Reachable from every device including phones and claude.ai, no server to run |

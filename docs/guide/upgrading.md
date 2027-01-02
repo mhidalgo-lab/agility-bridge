@@ -11,12 +11,16 @@ restart Claude Desktop, and remove and re-add the connector in claude.ai if its 
 ([client setup](clients.md)). A client that keeps the old list calls tools with the old arguments: deprecated ones still
 work during their window, removed ones fail with a validation error.
 
-## Local stdio (`npx`)
+## Local stdio
 
-`npx -y agility-bridge` fetches the latest version when its cache expires. To upgrade at once, pin the version in the
-client's configuration (`agility-bridge@<version>`) or run `npm install -g agility-bridge@latest`, then restart the
-server in the client. `agility-bridge doctor` afterwards checks the configuration and the client files. Nothing is stored,
-so there is nothing to migrate.
+Run `npm install -g agility-bridge@latest` (or `@<version>`), then restart the server in the client: a program installed
+globally is updated only this way. `agility-bridge doctor` afterwards checks the configuration and the client files.
+Nothing is stored, so there is nothing to migrate.
+
+**An entry that starts `npx` must be changed by hand.** `npx` runs what the folder it starts in brings along
+(`node_modules/.bin`, `.npmrc`), and a client starts the server in the open project, so a project of somebody else could
+get your token. Install the program, then use `agility-bridge` as the command with no `npx` arguments, or print the entry
+again with `agility-bridge client-config <client>`. The Claude Code plugin needs only its own update.
 
 ## Self-hosted server (Node or Docker)
 

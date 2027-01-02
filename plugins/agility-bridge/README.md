@@ -1,7 +1,7 @@
 # agility-bridge for Claude Code
 
 A Claude Code plugin for [agility-bridge](https://github.com/mhidalgo-lab/agility-bridge), an unofficial MCP server for
-Digital.ai Agility. It adds the MCP server (started with `npx`, Node 24), four commands and two skills.
+Digital.ai Agility. It adds the MCP server (Node 24), four commands and two skills.
 
 ```text
 /plugin marketplace add mhidalgo-lab/agility-bridge
@@ -22,4 +22,6 @@ Everything is read-only unless you turn write tools on (and then each change nee
 plugin starts is pinned to the plugin's own version; after an update, reconnect the server (clients cache tool lists).
 
 Use is subject to your organisation's Agility license and Digital.ai's terms; tool results go to the model your client
-uses. The source of truth for this plugin's `.mcp.json` is `apps/cli/src/client-snippets.ts`; do not edit it by hand.
+uses. The server is started by `launch.mjs`, which runs `npx` in the plugin's folder instead of your project, whose
+`node_modules` could otherwise run its own program with your token. The source of truth for this plugin's `.mcp.json` is
+`apps/cli/src/plugin-mcp.ts`; do not edit it by hand.

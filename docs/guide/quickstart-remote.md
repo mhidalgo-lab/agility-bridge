@@ -102,7 +102,7 @@ break-glass owner, for this step and for automation, not for daily use):
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge setup-link --help
+agility-bridge setup-link --help
 ```
 
 On Node, on the machine that holds the database, with the same environment as the server:
@@ -142,7 +142,7 @@ agility-bridge grant add --help
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge token issue --help
+agility-bridge token issue --help
 ```
 
 1. **Instances, Add**: a name and the instance address (`https://www7.v1host.com/YourInstance`). The server checks the

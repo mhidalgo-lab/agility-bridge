@@ -707,7 +707,11 @@ export const COMMANDS: readonly CommandSpec[] = [
         kind: 'string',
         help: 'Refer to the token as keychain:<name> in the OS keychain (default name agility-token for clients that store plain text)',
       },
-      { name: 'pin', kind: 'flag', help: 'Pin the package to this version instead of running the latest' },
+      {
+        name: 'pin',
+        kind: 'flag',
+        help: 'Name this version in the install instruction instead of the latest',
+      },
       { name: 'link', kind: 'flag', help: 'Print only the install link (vscode and cursor)' },
     ],
     async run(r, p) {

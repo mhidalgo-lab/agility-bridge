@@ -29,7 +29,7 @@ MCP server for Digital.ai Agility exists ([research](docs/RESEARCH.md#7-prior-ar
 
 **Run it anywhere**
 
-- **Local stdio** (`npx agility-bridge`): your MCP client starts it with your instance URL and access token; no account
+- **Local stdio** (`agility-bridge`, installed with `npm install -g`): your MCP client starts it with your instance URL and access token; no account
   or database needed.
 - **Self-hosted HTTP** (`agility-bridge serve`, Node or Docker, SQLite): a team or company server, even next to an
   on-premises Agility instance with an internal CA, with one URL per workspace (`/w/{slug}/mcp`).
