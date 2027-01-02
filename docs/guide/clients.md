@@ -1,10 +1,15 @@
 # Client setup
 
-Every client starts the same local server: `npx -y agility-bridge` with `AB_AGILITY_URL` and `AB_AGILITY_TOKEN` in its
-environment ([quickstart](quickstart-local.md) explains both). Secrets go in the client's `env` block, never in flags
-(they leak through process listings, L-026). Where the client can keep the token out of plain-text files, the snippet
-does so. What each client supports is tracked in [client compatibility](../reference/client-compatibility.md); this page
-says which snippets were verified, with the client version and the date.
+Every client starts the same local server: `agility-bridge`, with `AB_AGILITY_URL` and `AB_AGILITY_TOKEN` in its
+environment. Install it once with `npm install -g agility-bridge` (Node 24). It is started as an installed program, not
+with `npx`: a client starts it in the open project, and `npx` runs what that folder brings along (`node_modules/.bin`,
+`.npmrc`), with your token in its environment. An entry you made earlier with `npx` has to be changed by hand;
+`agility-bridge doctor` warns about those it finds. If a client does not find the program, put its full path in
+`command`. The environment ([quickstart](quickstart-local.md) explains both). Secrets go in the client's `env` block,
+never in flags (they leak through process listings, L-026). Where the client can keep the token out of plain-text files,
+the snippet does so. What each client supports is tracked in [client
+compatibility](../reference/client-compatibility.md); this page says which snippets were verified, with the client
+version and the date.
 
 Where a client's configuration file would hold the token in plain text, you can write `"AB_AGILITY_TOKEN": "keychain:agility-token"`
 instead and keep the token in the operating system's keychain (`agility-bridge keychain set agility-token --for-url <your instance address>`, which also makes the token usable with that instance only; see
@@ -50,8 +55,7 @@ once and stores it in its secret storage:
   "servers": {
     "agility": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "${input:agility-token}"
@@ -71,8 +75,7 @@ With VS Code connected to WSL, the server runs inside WSL: install Node 24 there
 {
   "mcpServers": {
     "agility": {
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "${AGILITY_TOKEN}"
@@ -83,7 +86,7 @@ With VS Code connected to WSL, the server runs inside WSL: install Node 24 there
 ```
 
 Claude Code expands `${AGILITY_TOKEN}` from the environment it was started in. For every project at once, add it to
-your user configuration instead (`claude mcp add agility --scope user -e AB_AGILITY_URL=… -e AB_AGILITY_TOKEN=… -- npx -y
+your user configuration instead (`claude mcp add agility --scope user -e AB_AGILITY_URL=… -e AB_AGILITY_TOKEN=… --
 agility-bridge`); that command stores the token in plain text in `~/.claude.json`. Check with `/mcp`.
 
 ## GitHub Copilot CLI
@@ -95,8 +98,7 @@ agility-bridge`); that command stores the token in plain text in `~/.claude.json
   "mcpServers": {
     "agility": {
       "type": "local",
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "<your access token>"
@@ -117,8 +119,7 @@ The file holds the token in plain text: keep it readable only by you (`chmod 600
 {
   "servers": {
     "agility": {
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "<your access token>"
@@ -129,7 +130,7 @@ The file holds the token in plain text: keep it readable only by you (`chmod 600
 ```
 
 The IDE stores the file in plain text. With the IDE on Windows and Node in WSL, run the server through
-`wsl.exe` (`"command": "wsl.exe"`, `"args": ["npx", "-y", "agility-bridge"]`) and pass the variables with `WSLENV`, or
+`wsl.exe` (`"command": "wsl.exe"`, `"args": ["agility-bridge"]`, installed inside WSL) and pass the variables with `WSLENV`, or
 use the [remote server](#remote-server-device-token).
 
 ## Claude Desktop
@@ -149,12 +150,12 @@ template are welcome.
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge --help
+agility-bridge --help
 ```
 
 ```sh
 npx -y @modelcontextprotocol/inspector --cli -e AB_AGILITY_URL=https://www7.v1host.com/YourInstance \
-  -e AB_AGILITY_TOKEN="$AGILITY_TOKEN" npx -y agility-bridge --method tools/list
+  -e AB_AGILITY_TOKEN="$AGILITY_TOKEN" agility-bridge --method tools/list
 ```
 
 ## Remote server (device token)

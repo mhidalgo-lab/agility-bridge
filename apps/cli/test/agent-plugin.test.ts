@@ -14,6 +14,8 @@ import {
   AGENT_PLUGIN_MCP,
   AGENT_PLUGINS_SPEC_VERSION,
   agentPluginMcpJson,
+  launcherVersion,
+  PLUGIN_LAUNCHER,
   PLUGIN_PATH,
 } from '../src/plugin-mcp.ts';
 
@@ -50,7 +52,7 @@ describe('the Agent Plugins manifest (P9-29)', () => {
     const mcp = readJson(AGENT_PLUGIN_MCP);
     expect(validate(mcp), JSON.stringify(validate.errors)).toBe(true);
     expect(mcp['$schema']).toBe(`${SCHEMA_BASE}/mcp.schema.json`);
-    expect(read(AGENT_PLUGIN_MCP)).toBe(agentPluginMcpJson(pkg.version));
+    expect(read(AGENT_PLUGIN_MCP)).toBe(agentPluginMcpJson());
   });
 
   it('a manifest the schema would reject is rejected (the check is live)', () => {
@@ -64,7 +66,7 @@ describe('the Agent Plugins manifest (P9-29)', () => {
     expect(manifest()['version']).toBe(pkg.version);
     expect(manifest()['version']).toBe(server['version']);
     expect(manifest()['version']).toBe(claudeManifest()['version']);
-    expect(read(AGENT_PLUGIN_MCP)).toContain(`"agility-bridge@${pkg.version}"`);
+    expect(launcherVersion(read(PLUGIN_LAUNCHER))).toBe(pkg.version);
   });
 
   it('carries the Claude Code manifest metadata unchanged', () => {
@@ -89,7 +91,12 @@ describe('the Agent Plugins manifest (P9-29)', () => {
     const server = (readJson(AGENT_PLUGIN_MCP)['mcpServers'] as Record<string, Record<string, unknown>>)[
       'agility'
     ];
-    expect(server).toEqual({ type: 'stdio', command: 'npx', args: ['-y', `agility-bridge@${pkg.version}`] });
+    expect(server).toEqual({
+      type: 'stdio',
+      command: 'node',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the Agent Plugins client fills it in.
+      args: ['${PLUGIN_ROOT}/plugins/agility-bridge/launch.mjs'],
+    });
   });
 
   it('skills/ is a link to the Claude Code plugin skills, inside the root, one SKILL.md per skill', () => {

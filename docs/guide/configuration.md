@@ -15,8 +15,7 @@ The smallest working configuration:
 {
   "mcpServers": {
     "agility": {
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "<your access token>"

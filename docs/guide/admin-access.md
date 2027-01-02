@@ -113,7 +113,7 @@ The break-glass token is exempt.
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge user end-sessions --help
+agility-bridge user end-sessions --help
 ```
 
   or `POST /api/admin/v1/users/{id}/sessions/revoke` (needs the CSRF token with a session).

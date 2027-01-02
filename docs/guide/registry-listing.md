@@ -10,7 +10,7 @@
 |---|---|---|
 | `server.json` | The [MCP Registry](https://registry.modelcontextprotocol.io) entry: the npm package, stdio, the settings (`AB_AGILITY_TOKEN` marked secret) | `release.ts sync-version` (versions), a test (name, settings, secrets) |
 | `apps/cli/package.json` `mcpName` | The registry name `io.github.mhidalgo-lab/agility-bridge`, which the registry checks against the package on npm | a test compares it with `server.json` |
-| `plugins/agility-bridge/` | The Claude Code plugin: manifest, `.mcp.json`, four commands, two skills | `release.ts sync-version` (manifest version, pinned package), a test of every file |
+| `plugins/agility-bridge/` | The Claude Code plugin: manifest, `.mcp.json`, four commands, two skills | `release.ts sync-version` (manifest version, the package `launch.mjs` pins), a test of every file |
 | `.claude-plugin/marketplace.json` | Makes the repository a Claude Code marketplace: `/plugin marketplace add mhidalgo-lab/agility-bridge` | a test (the source exists) |
 
 `pnpm lint` fails when the CLI version, `server.json`, the plugin manifest or the plugin's pinned package disagree; run

@@ -12,7 +12,7 @@ option that sends your token (one request to your own instance). It reports on t
 differ from the one your client starts the server with; its output never contains a token or key.
 
 ```sh
-npx -y agility-bridge doctor            # add --check-token to test the token, --offline for no network
+agility-bridge doctor            # add --check-token to test the token, --offline for no network
 ```
 
 | You see | Likely cause | Fix |
@@ -28,7 +28,8 @@ npx -y agility-bridge doctor            # add --check-token to test the token, -
 | `AB_AGILITY_RATE_LIMITED` | Your Agility tenant's request quota for this token | Wait the seconds shown, then narrow the request. |
 | `AB_BUDGET_EXHAUSTED` | One call needed more Agility requests than its limit, often on the first call while metadata loads | Repeat the call (metadata is cached for an hour), or ask for fewer fields. |
 | New tools or arguments are missing after an upgrade | The client cached the old tool list | Restart or reconnect the server in the client (L-027). |
-| `npx` is slow or fails behind a proxy | npm cannot reach the registry | Configure npm's proxy, or install once with `npm install -g agility-bridge` and use `agility-bridge` as the command. |
+| The client cannot start `agility-bridge` (command not found) | Not installed, or the client does not see npm's global folder | `npm install -g agility-bridge`; if it is still not found, put the full path in `command` (`which agility-bridge`, on Windows `where agility-bridge`). |
+| `doctor` warns that an entry uses `npx` | `npx` runs what the open project folder brings along, with your token | Install the program and use `agility-bridge` as the command, without `npx`. |
 
 The admin panel, sign-in and device-token problems of a team server (`403 reauth_required`, sign-in refused, cookies,
 `Clear-Site-Data`, a lost device) are in the [admin guide](admin-guide.md#troubleshooting).
@@ -37,4 +38,4 @@ OAuth connections (claude.ai, phones, IDEs) that do not start or stop working ar
 [troubleshooting OAuth](oauth-troubleshooting.md).
 
 Still stuck? Open an issue with the error code, the client and its version, and the agility-bridge version
-(`npx -y agility-bridge --version`); never include your token or Agility content.
+(`agility-bridge --version`); never include your token or Agility content.

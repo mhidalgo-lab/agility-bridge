@@ -154,7 +154,7 @@ agility-bridge client-config <client> [--url <value>] [--keychain <value>] [--pi
 | `<client>` | argument | vscode, claude-code, claude-desktop, cursor, copilot-cli, windsurf |
 | `--url` | string | Your instance address (default: a placeholder to replace) |
 | `--keychain` | string | Refer to the token as keychain:<name> in the OS keychain (default name agility-token for clients that store plain text) |
-| `--pin` | flag | Pin the package to this version instead of running the latest |
+| `--pin` | flag | Name this version in the install instruction instead of the latest |
 | `--link` | flag | Print only the install link (vscode and cursor) |
 
 Runs without a server.

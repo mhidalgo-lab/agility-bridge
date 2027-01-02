@@ -3,8 +3,8 @@
   "mcpServers": {
     "agility": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "agility-bridge@0.11.0"]
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/plugins/agility-bridge/launch.mjs"]
     }
   }
 }

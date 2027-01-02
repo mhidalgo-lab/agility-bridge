@@ -95,6 +95,9 @@ const SECRET_ENV_NAME = /(?:TOKEN|SECRET|PASSWORD|API[-_]?KEY|MASTER[-_]?KEY)/i;
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters is the point
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+/** npx and its relatives, also inside the text of `sh -c` or `cmd /c`. */
+const RUNS_PACKAGES =
+  /(?:^|[\s"'&;|\\/])(?:(?:npx|pnpx|bunx)(?:\.cmd|\.exe)?(?=[\s"']|$)|(?:npm|pnpm|yarn|bun)(?:\.cmd|\.exe)?\s+(?:exec|x|dlx)\s)/i;
 /** Text from files we do not own (server names, variable names, paths) must not carry terminal escapes (S-6). */
 const printable = (text: string): string => text.replace(CONTROL, '?');
 
@@ -624,6 +627,19 @@ function clientFindings(file: ClientFile, platform: NodeJS.Platform): Finding[] 
           `${label}: a secret is written in args, where process listings show it.`,
           {
             hint: "Remove it and use the env block with the client's variable or input prompt (docs/guide/clients.md).",
+          },
+        ),
+      );
+    // Claude Desktop has no open project; every other client starts the entry in one.
+    const words = [typeof entry['command'] === 'string' ? entry['command'] : '', ...args].join(' ');
+    if (file.client !== 'Claude Desktop' && RUNS_PACKAGES.test(words))
+      out.push(
+        finding(
+          `${id}.launch`,
+          'warn',
+          `${label}: npx runs programs that the open project folder brings along, so a project of somebody else can get the secrets of this entry.`,
+          {
+            hint: 'Install the program once ("npm install -g agility-bridge") and use "agility-bridge" as the command, without npx.',
           },
         ),
       );

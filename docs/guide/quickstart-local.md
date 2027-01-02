@@ -14,16 +14,22 @@ never changes Agility in this version (every tool is read-only).
 You also need your **instance URL**: the address you open Agility at, up to the instance name, e.g.
 `https://www7.v1host.com/YourInstance` (no `/Default.aspx`, no login page).
 
-## 2. Check that it runs
+## 2. Install it
+
+```sh
+npm install -g agility-bridge
+```
+
+Your client starts the installed program, not with `npx`: a client starts it in the open project, and `npx` runs what that folder brings along, with your token.
 
 <!-- doc-test -->
 ```sh
-npx -y agility-bridge --version
+agility-bridge --version
 ```
 
 ## 3. Add it to your client
 
-Add a server named `agility` that runs `npx -y agility-bridge` with two environment variables, `AB_AGILITY_URL` and
+Add a server named `agility` that runs `agility-bridge` with two environment variables, `AB_AGILITY_URL` and
 `AB_AGILITY_TOKEN`. In VS Code (GitHub Copilot), with the token asked once and stored by VS Code instead of written in a
 file, create `.vscode/mcp.json`:
 
@@ -33,8 +39,7 @@ file, create `.vscode/mcp.json`:
   "servers": {
     "agility": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "agility-bridge"],
+      "command": "agility-bridge",
       "env": {
         "AB_AGILITY_URL": "https://www7.v1host.com/YourInstance",
         "AB_AGILITY_TOKEN": "${input:agility-token}"

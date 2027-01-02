@@ -346,8 +346,7 @@ describe('doctor: client files', () => {
         servers: {
           agility: {
             type: 'stdio',
-            command: 'npx',
-            args: ['-y', 'agility-bridge'],
+            command: 'agility-bridge',
             // biome-ignore lint/suspicious/noTemplateCurlyInString: a client input reference, not a template
             env: { AB_AGILITY_URL: INSTANCE, AB_AGILITY_TOKEN: '${input:agility-token}' },
           },
@@ -385,6 +384,44 @@ describe('doctor: client files', () => {
     writeFileSync(join(cwd, '.mcp.json'), '// comment\n{ "mcpServers": {} }');
     const report = await run(OPTS, {});
     expect(byId(report, 'client.')[0]?.status).toBe('info');
+  });
+});
+
+describe('doctor: npx and the open folder (THREAT_MODEL T36)', () => {
+  const write = (path: string, entry: object) => {
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, JSON.stringify({ mcpServers: { agility: entry } }));
+  };
+  const launch = async (entry: object) => {
+    write(join(cwd, '.mcp.json'), entry);
+    const report = await run(OPTS, {}, { platform: 'linux' });
+    return byId(report, 'client.').filter((f) => f.id.endsWith('.launch'));
+  };
+
+  it.each([
+    [{ command: 'npx', args: ['-y', 'agility-bridge'] }, true],
+    [{ command: 'npx -y agility-bridge' }, true],
+    [{ command: 'cmd', args: ['/c', 'npx', '-y', 'agility-bridge@0.11.0'] }, true],
+    [{ command: 'C:\\nodejs\\npx.cmd', args: ['--prefix', '/', '-y', 'agility-bridge'] }, true],
+    [{ command: 'sh', args: ['-c', 'exec npx -y agility-bridge'] }, true],
+    [{ command: 'wsl.exe', args: ['npx', '-y', 'agility-bridge'] }, true],
+    [{ command: 'pnpm', args: ['dlx', 'agility-bridge'] }, true],
+    [{ command: 'npm', args: ['exec', '--', 'agility-bridge'] }, true],
+    [{ command: 'agility-bridge' }, false],
+    [{ command: '/opt/npx-tools/agility-bridge' }, false],
+  ])('%j: warns %s', async (entry, expected) => {
+    const found = await launch(entry);
+    expect(found.length).toBe(expected ? 1 : 0);
+    if (expected) expect(found[0]).toMatchObject({ status: 'warn' });
+  });
+
+  it('says nothing for Claude Desktop, which has no open project', async () => {
+    write(join(home, '.config', 'Claude', 'claude_desktop_config.json'), {
+      command: 'npx',
+      args: ['-y', 'agility-bridge'],
+    });
+    const report = await run(OPTS, {}, { platform: 'linux' });
+    expect(byId(report, 'client.claude-desktop')).toMatchObject([{ status: 'ok' }]);
   });
 });
 

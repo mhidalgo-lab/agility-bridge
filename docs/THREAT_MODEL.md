@@ -103,6 +103,7 @@ All `planned` unless stated. Tasks name where the mitigation is built.
 | T33 | Public tool catalogue reveals information | I | Off by default; static read-only catalogue only | P8-11 |
 | T34 | Staging configuration pointed at production | T | Per-environment setup with name checks; separate databases; documented checks (`pnpm cf:setup`: every resource named after `--name`, a local config of another deployment refused, only production issues `ab_live_` tokens; P3-05) | P3-05 |
 | T35 | ReDoS or filesystem races | D, T | Linear-time parsing with caps; `O_EXCL`/`O_NOFOLLOW`; opened-handle operations; the database path re-checked against the opened inode (P2-02) | P1-04, P2-02 |
+| T36 | The open project folder chooses the program that gets the Agility token: a client starts a stdio server there, and npx takes a package of the same name from `node_modules`, the registry from `.npmrc`, and puts `node_modules/.bin` before `PATH`, also for its own `sh` and `node` (`--prefix` does not help) | E, I | Both plugin entries run `launch.mjs`, which leaves that folder before it starts the pinned npx (a test plants such programs); every snippet starts the installed program; `doctor` warns about npx in client files, except Claude Desktop, which has no open project | P8-06 |
 
 ## 6. Threats specific to Digital.ai Agility
 
@@ -519,3 +520,11 @@ release jobs and the release logic described in sections above; the controls sta
 | Id | Status | Evidence |
 |---|---|---|
 | T18 | verified | The workflow is pinned by commit and `ci.yml` builds pull requests with the same commit (`release.test.ts`). Jobs that can mint an OIDC token or write anything never check out this repository or run its code: they use build artifacts and the shared repository's own script at the pinned commit, with egress limited to an allowlist. The `version` job is the exception it already was (it installs dependencies with a token that can open a pull request, and has no OIDC). One `release` approval covers the run; npm 2FA is the second, and the image, the GitHub Release and the MCP Registry entry follow only once npm serves the version with the tarball this run staged. The image is now also signed with cosign, and arm64 is scanned like amd64. *Residual:* whoever can change `mhidalgo-lab/bridge-release` can propose a changed pipeline, which reaches a release here only through a reviewed update of the pin. |
+
+## 8o. The open folder and npx (2027-01-02)
+
+Found on the published version: every client entry and both plugin entries started npx in the open project.
+
+| Id | Status | Evidence |
+|---|---|---|
+| T36 | implemented, verified with planted programs on Linux; not in a real client | `apps/cli/test/plugin-launch.test.ts` (planted `npx`, `node`, `sh`; Claude Code and Agent Plugins entries), `client-integrations.test.ts` (no snippet or link starts npx), `doctor.test.ts` "npx and the open folder". *Residual:* entries written before this change, or by hand, or by a client from the MCP Registry entry, still start npx and have to be changed by hand; `npx` typed in such a folder does the same. On Windows some programs look for a command in the open folder first (not tried). A program installed globally is updated by hand. Whether a client expands `${PLUGIN_ROOT}` for the Agent Plugins entry is not verified in any client. |

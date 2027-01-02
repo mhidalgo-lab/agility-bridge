@@ -15,7 +15,7 @@ import {
 } from '../src/client-snippets.ts';
 import { checkEnvNames } from '../src/config.ts';
 import { main } from '../src/main.ts';
-import { PLUGIN_PATH, pluginMcpJson } from '../src/plugin-mcp.ts';
+import { launcherVersion, PLUGIN_LAUNCHER, PLUGIN_PATH, pluginMcpJson } from '../src/plugin-mcp.ts';
 
 const ROOT = new URL('../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 // A Windows checkout may turn LF into CRLF (core.autocrlf); compare the content, not the line endings.
@@ -66,8 +66,8 @@ describe('snippets', () => {
           { command: string; args: string[]; env: Record<string, string> }
         >;
         const entry = servers['agility'];
-        expect(entry?.command).toBe('npx');
-        expect(entry?.args).toEqual(['-y', 'agility-bridge']);
+        expect(entry?.command).toBe('agility-bridge');
+        expect(entry?.args).toEqual([]);
         expect(entry?.env['AB_AGILITY_URL']).toBe(URL_PLACEHOLDER);
         expect(() => checkEnvNames(entry?.env ?? {})).not.toThrow();
         // The token is a prompt, a variable, or a keychain reference: never a literal.
@@ -78,6 +78,9 @@ describe('snippets', () => {
         expect(s.text).not.toContain(TOKEN);
       }
       expect(s.notes.join(' ')).toMatch(/restart|reconnect/i);
+      expect(s.notes[0]).toContain('npm install -g agility-bridge');
+      // No entry and no link starts npx: it would run what the open project brings along (THREAT_MODEL T36).
+      expect(s.text).not.toMatch(/\bnpx\b/);
     },
   );
 
@@ -87,7 +90,7 @@ describe('snippets', () => {
     const line = s.text.trimEnd();
     expect(line).toContain("-e 'AB_AGILITY_URL=");
     expect(line).toContain("-e 'AB_AGILITY_TOKEN=keychain:work'");
-    expect(line).toContain("-- npx -y 'agility-bridge'");
+    expect(line).toContain('-- agility-bridge');
     // Outside single quotes nothing but the fixed words remain.
     const unquoted = line.replace(/'(?:[^']|'\\'')*'/g, '');
     expect(unquoted).not.toMatch(/[;&$|()`]/);
@@ -105,7 +108,8 @@ describe('snippets', () => {
     ).mcpServers.agility;
     expect(entry.env['AB_AGILITY_URL']).toBe('https://agility.example.com/Acme');
     expect(entry.env['AB_AGILITY_TOKEN']).toBe('keychain:work');
-    expect(entry.args).toEqual(['-y', 'agility-bridge@1.2.3']);
+    expect(entry.args).toEqual([]);
+    expect(s.notes[0]).toContain('npm install -g agility-bridge@1.2.3');
     for (const bad of [
       'http://agility.example.com/Acme',
       'not a url',
@@ -125,7 +129,7 @@ describe('snippets', () => {
     expect(config).toMatchObject({
       name: 'agility',
       type: 'stdio',
-      command: 'npx',
+      command: 'agility-bridge',
       inputs: [{ type: 'promptString', id: 'agility-token', password: true }],
     });
     // biome-ignore lint/suspicious/noTemplateCurlyInString: a VS Code input reference, not a template
@@ -224,7 +228,8 @@ describe('the Claude Code plugin', () => {
 
   it('keeps its version, its pinned package and its .mcp.json in step with the CLI', () => {
     expect(manifest()['version']).toBe(pkg.version);
-    expect(read(`${dir}/.mcp.json`)).toBe(pluginMcpJson(pkg.version));
+    expect(read(`${dir}/.mcp.json`)).toBe(pluginMcpJson());
+    expect(launcherVersion(read(PLUGIN_LAUNCHER))).toBe(pkg.version);
   });
 
   it('.mcp.json only references settings its manifest declares, and holds no secret', () => {

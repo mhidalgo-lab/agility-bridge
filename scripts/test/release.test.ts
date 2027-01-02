@@ -205,6 +205,7 @@ describe('sync-version and the Agent Plugins manifest (P9-29)', () => {
     'server.json',
     'plugins/agility-bridge/.claude-plugin/plugin.json',
     'plugins/agility-bridge/.mcp.json',
+    'plugins/agility-bridge/launch.mjs',
     'plugin.json',
     'mcp.json',
   ];
@@ -231,7 +232,8 @@ describe('sync-version and the Agent Plugins manifest (P9-29)', () => {
     expect(sync(root).status).toBe(0);
     expect(sync(root, '--check').status).toBe(0);
     expect(JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8'))).toMatchObject({ version: '9.9.9' });
-    expect(readFileSync(join(root, 'mcp.json'), 'utf8')).toContain('"agility-bridge@9.9.9"');
+    const launcher = join(root, 'plugins/agility-bridge/launch.mjs');
+    expect(readFileSync(launcher, 'utf8')).toContain("spawn('npx -y agility-bridge@9.9.9'");
 
     writeFileSync(
       join(root, 'plugin.json'),
@@ -242,14 +244,22 @@ describe('sync-version and the Agent Plugins manifest (P9-29)', () => {
     expect(stale.stderr).toMatch(/plugin\.json has version '9\.9\.8'/);
   });
 
-  it('--check fails when mcp.json pins another package version', () => {
+  it('--check fails when the launcher pins another package version, or mcp.json was edited', () => {
     const root = copy();
-    writeFileSync(
-      join(root, 'mcp.json'),
-      readFileSync(join(root, 'mcp.json'), 'utf8').replace(/agility-bridge@[^"]+/, 'agility-bridge@0.0.1'),
-    );
+    const launcher = join(root, 'plugins/agility-bridge/launch.mjs');
+    const original = readFileSync(launcher, 'utf8');
+    writeFileSync(launcher, original.replace(/agility-bridge@[0-9.]+/, 'agility-bridge@0.0.1'));
     const stale = sync(root, '--check');
     expect(stale.status).toBe(1);
-    expect(stale.stderr).toMatch(/✗ mcp\.json does not pin/);
+    expect(stale.stderr).toMatch(/launch\.mjs does not pin/);
+
+    writeFileSync(launcher, original);
+    writeFileSync(
+      join(root, 'mcp.json'),
+      readFileSync(join(root, 'mcp.json'), 'utf8').replace('"node"', '"npx"'),
+    );
+    const edited = sync(root, '--check');
+    expect(edited.status).toBe(1);
+    expect(edited.stderr).toMatch(/✗ mcp\.json was edited by hand/);
   });
 });
